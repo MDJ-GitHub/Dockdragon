@@ -1,0 +1,4 @@
+obj-*/
+*.log
+*.tmp
+node_modules/

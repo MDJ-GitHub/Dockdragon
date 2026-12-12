@@ -1,0 +1,11 @@
+with Files("**"):
+    BUG_COMPONENT = ("Firefox", "General")
+
+EXTRA_JS_MODULES.dockdragon += [
+    "Dock.sys.mjs",
+    "DockdragonStartup.sys.mjs",
+]
+
+XPCOM_MANIFESTS += [
+    "components.conf",
+]
