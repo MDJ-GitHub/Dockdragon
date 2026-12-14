@@ -2,8 +2,18 @@ with Files("**"):
     BUG_COMPONENT = ("Firefox", "General")
 
 EXTRA_JS_MODULES.dockdragon += [
+    "AppTabs.sys.mjs",
+    "Badges.sys.mjs",
+    "Compat.sys.mjs",
     "Dock.sys.mjs",
+    "DockdragonBadgeChild.sys.mjs",
+    "DockdragonBadgeParent.sys.mjs",
     "DockdragonStartup.sys.mjs",
+    "IconFinder.sys.mjs",
+    "PinDialog.sys.mjs",
+    "SiteRules.sys.mjs",
+    "Store.sys.mjs",
+    "Style.sys.mjs",
 ]
 
 XPCOM_MANIFESTS += [
