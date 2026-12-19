@@ -5,6 +5,7 @@ import { IconFinder } from "resource:///modules/dockdragon/IconFinder.sys.mjs";
 import { CSS } from "resource:///modules/dockdragon/Style.sys.mjs";
 import { PinDialog } from "resource:///modules/dockdragon/PinDialog.sys.mjs";
 import { Store } from "resource:///modules/dockdragon/Store.sys.mjs";
+import { Tray } from "resource:///modules/dockdragon/Tray.sys.mjs";
 
 const LETTER_COLORS = [
   "#e5484d", "#f76b15", "#d29a00", "#30a46c", "#0090ff", "#8e4ec6", "#d6409f",
@@ -24,7 +25,8 @@ const SIZE_CHOICES = [
 // Simple glyphs for the buttons at the end of the dock (drawn as masks, so
 // they take the theme's text colour).
 const GLYPHS = {
-  apps: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='2' y='2' width='5' height='5' rx='1.2'/><rect x='9' y='2' width='5' height='5' rx='1.2'/><rect x='2' y='9' width='5' height='5' rx='1.2'/><rect x='9' y='9' width='5' height='5' rx='1.2'/></svg>",
+  apps:
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M1.5 8s2.3-4.5 6.5-4.5S14.5 8 14.5 8s-2.3 4.5-6.5 4.5S1.5 8 1.5 8z' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/><circle cx='8' cy='8' r='1.8' stroke='black' stroke-width='1.5' fill='none'/></svg>",
   options:
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 4h5M10 4h4M2 8h2M7 8h7M2 12h6M11 12h3' stroke='black' stroke-width='1.5' stroke-linecap='round' fill='none'/><circle cx='8.5' cy='4' r='1.6'/><circle cx='5.5' cy='8' r='1.6'/><circle cx='9.5' cy='12' r='1.6'/></svg>",
   firefox:
@@ -60,32 +62,88 @@ const MENU_GLYPHS = {
   back: `<path d='M10 3L5 8l5 5' ${STROKE}/>`,
   forward: `<path d='M6 3l5 5-5 5' ${STROKE}/>`,
   edit: `<path d='M3 13l.7-3L10.5 3.2a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2L6 12.3z' ${STROKE}/>`,
+  // eye with a slash / power button / arrow going back to the start
+  hide: `<path d='M1.5 8s2.3-4.5 6.5-4.5S14.5 8 14.5 8s-2.3 4.5-6.5 4.5S1.5 8 1.5 8z' ${STROKE}/><circle cx='8' cy='8' r='1.8' ${STROKE}/><path d='M3 13L13 3' ${STROKE}/>`,
+  // the same eye without the slash (Hide/Show Dock Apps)
+  eye: `<path d='M1.5 8s2.3-4.5 6.5-4.5S14.5 8 14.5 8s-2.3 4.5-6.5 4.5S1.5 8 1.5 8z' ${STROKE}/><circle cx='8' cy='8' r='1.8' ${STROKE}/>`,
+  power: `<path d='M8 2v5.5' ${STROKE}/><path d='M4.6 4.4a5.5 5.5 0 1 0 6.8 0' ${STROKE}/>`,
+  reset: `<path d='M3 3v4h4' ${STROKE}/><path d='M3.4 7A5 5 0 1 1 5 11.6' ${STROKE}/>`,
+  // rocket (Start with Windows)
+  rocket: `<path d='M8 1.5c2 1.5 3 3.6 3 6V10H5V7.5c0-2.4 1-4.5 3-6z' ${STROKE}/><circle cx='8' cy='6.4' r='1.1' ${STROKE}/><path d='M5 8.5L3 11h2M11 8.5l2 2.5h-2M8 11.6V14' ${STROKE}/>`,
+  // house (back to the origin page) / gear
+  home: `<path d='M2.5 8L8 3l5.5 5M4 7v6h8V7' ${STROKE}/>`,
+  settings: `<circle cx='8' cy='8' r='2.2' ${STROKE}/><path d='M8 1.8v1.8M8 12.4v1.8M1.8 8h1.8M12.4 8h1.8M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M12.4 3.6l-1.3 1.3M4.9 11.1l-1.3 1.3' ${STROKE}/>`,
   remove: `<path d='M3 4.5h10M6.2 4.5V3h3.6v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5' ${STROKE}/>`,
+  // window with the dock folding away to the left
+  autoHide: `<rect x='2' y='2.5' width='12' height='11' rx='1.8' ${STROKE}/><path d='M6 2.5v11' ${STROKE}/><path d='M11 6L9 8l2 2' ${STROKE}/>`,
+  // app tile with an unread dot
+  badge: `<rect x='2' y='4.5' width='9' height='9' rx='2' ${STROKE}/><circle cx='12' cy='4' r='2.5' fill='currentColor'/>`,
+  // on/off switch (Enable / Disable apps; the power symbol stays for Quit)
+  toggle: `<rect x='1.5' y='4.5' width='13' height='7' rx='3.5' ${STROKE}/><circle cx='11' cy='8' r='1.8' fill='currentColor'/>`,
 };
 const iconAttrs = (name, cls) => ({ class: cls, "data-dd-glyph": name });
 
-// True when the menu's text is light, meaning the menu itself is dark.
-function isDarkMenu(win, popup) {
-  const color = win.getComputedStyle(popup).color;
-  const parts = color.match(/[\d.]+/g)?.map(Number);
-  if (!parts || parts.length < 3 || !/^(rgb|color\(srgb)/.test(color)) {
-    return win.matchMedia("(prefers-color-scheme: dark)").matches;
+// Colour helpers. Computed colours come back as rgb(), rgba() or color(srgb).
+function parseColor(color) {
+  const n = String(color || "").match(/[\d.]+/g)?.map(Number);
+  if (!n || n.length < 3) {
+    return null;
   }
-  const scale = color.startsWith("color(") ? 255 : 1;
-  const [r, g, b] = parts.map(v => v * scale);
-  return 0.299 * r + 0.587 * g + 0.114 * b > 128;
+  const k = /^color\(/.test(color) ? 255 : 1;
+  return { r: n[0] * k, g: n[1] * k, b: n[2] * k, a: n.length > 3 ? n[3] : 1 };
+}
+const luma = c => 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+const blend = (top, under) => ({
+  r: top.r * top.a + under.r * (1 - top.a),
+  g: top.g * top.a + under.g * (1 - top.a),
+  b: top.b * top.a + under.b * (1 - top.a),
+  a: 1,
+});
+const cssColor = c =>
+  `rgb(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)})`;
+
+// Whether the browser theme is dark. Set by the dock whenever it re-reads the
+// theme (see applyTheme); used to guess before a menu has been drawn.
+let themeIsDark = true;
+
+// True when the menu's text is light, meaning the menu itself is dark. This
+// reads the colour the menu really draws its labels in, so the icons always
+// match the text, whatever the theme or the system setting is.
+function isDarkMenu(win, popup) {
+  const sample = popup.querySelector("menuitem:not([disabled]), menu:not([disabled])");
+  for (const node of [sample, popup]) {
+    if (!node) {
+      continue;
+    }
+    const c = parseColor(win.getComputedStyle(node).color);
+    if (c && c.a > 0.5) {
+      return luma(c) > 128;
+    }
+  }
+  return themeIsDark;
 }
 
 function paintIcons(win, popup) {
   const color = isDarkMenu(win, popup) ? "#ffffff" : "#000000";
   for (const node of popup.querySelectorAll("[data-dd-glyph]")) {
     const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' color='${color}'>${MENU_GLYPHS[node.getAttribute("data-dd-glyph")]}</svg>`;
-    node.setAttribute("image", "data:image/svg+xml," + encodeURIComponent(svg));
+    const uri = "data:image/svg+xml," + encodeURIComponent(svg);
+    if (node.getAttribute("image") !== uri) {
+      node.setAttribute("image", uri);
+    }
   }
 }
 
+// Menus call paintIcons twice: from "popupshowing" (a first guess, because the
+// menu is not drawn yet and may still hold the previous colours) and from
+// "popupshown" (the real colours).
+
 // Start the apps once per Firefox run, from the first normal window.
 let startupDone = false;
+
+// The dock lives in one window only. Later windows (New Window, popups,
+// private windows) are plain Firefox windows.
+let dockWindow = null;
 
 // Apps that have no icon yet (and are not manual) get their best site icon.
 async function fillMissingIcons(win) {
@@ -118,6 +176,13 @@ export const Dock = {
     if (doc.getElementById("dockdragon-dock")) {
       return;
     }
+    if (
+      Compat.isPrivate(win) ||
+      win.toolbar?.visible === false ||
+      (dockWindow && !dockWindow.closed)
+    ) {
+      return;
+    }
     Compat.initOnce();
     Compat.selfCheck(win);
 
@@ -126,6 +191,35 @@ export const Dock = {
       console.error("[Dockdragon] #browser container not found");
       return;
     }
+
+    // Claim the dock before any await, so two windows opening together
+    // cannot both get one.
+    dockWindow = win;
+    win.addEventListener(
+      "unload",
+      () => {
+        if (dockWindow !== win) {
+          return;
+        }
+        dockWindow = null;
+        if (Services.startup.shuttingDown) {
+          return;
+        }
+        // Firefox sometimes closes a transient window at start-up and keeps
+        // another one: hand the dock to the next normal window.
+        Services.tm.dispatchToMainThread(() => {
+          for (const other of Services.wm.getEnumerator("navigator:browser")) {
+            if (other !== win && !other.closed && !Compat.isPrivate(other)) {
+              Dock.attach(other).catch(e =>
+                console.error("[Dockdragon] dock hand-over failed", e)
+              );
+              break;
+            }
+          }
+        });
+      },
+      { once: true }
+    );
 
     await Store.init();
     await Badges.init();
@@ -158,31 +252,53 @@ export const Dock = {
     let menuApp = null;
     const menu = xul("menupopup");
     const editItem = xul("menuitem", {
-      label: "Edit…",
+      label: "Edit",
       ...iconAttrs("edit", "menuitem-iconic"),
     });
     const removeItem = xul("menuitem", {
       label: "Remove",
       ...iconAttrs("remove", "menuitem-iconic"),
     });
-    const backItem = xul("menuitem", {
-      label: "Back",
-      ...iconAttrs("back", "menuitem-iconic"),
+    const settingsItem = xul("menuitem", {
+      label: "Settings",
+      ...iconAttrs("settings", "menuitem-iconic"),
     });
-    const forwardItem = xul("menuitem", {
-      label: "Forward",
-      ...iconAttrs("forward", "menuitem-iconic"),
+    const hideItem = xul("menuitem", {
+      label: "Hide",
+      ...iconAttrs("hide", "menuitem-iconic"),
     });
-    const appReloadItem = xul("menuitem", {
-      label: "Reload",
-      ...iconAttrs("reload", "menuitem-iconic"),
+    // Label and glyph follow the app: "Disable" or "Enable"
+    const disableItem = xul("menuitem", {
+      label: "Disable",
+      ...iconAttrs("toggle", "menuitem-iconic"),
     });
+    const resetItem = xul("menuitem", {
+      label: "Reset",
+      ...iconAttrs("reset", "menuitem-iconic"),
+    });
+    // Back / Forward / Reload sit in one row of icon buttons (CSS: dd-nav)
+    const navRow = xul("menugroup", { class: "dd-nav" });
+    const navButton = (label, glyph) =>
+      xul("menuitem", {
+        label,
+        tooltiptext: label,
+        "aria-label": label,
+        ...iconAttrs(glyph, "menuitem-iconic"),
+      });
+    const backItem = navButton("Back", "back");
+    const forwardItem = navButton("Forward", "forward");
+    const appReloadItem = navButton("Reload", "reload");
+    // Reloads, but goes back to the app's origin page (its saved address)
+    const originReloadItem = navButton("Reload to Origin Page", "home");
+    navRow.append(backItem, forwardItem, appReloadItem, originReloadItem);
     menu.append(
-      backItem,
-      forwardItem,
-      appReloadItem,
+      navRow,
       xul("menuseparator"),
       editItem,
+      settingsItem,
+      hideItem,
+      disableItem,
+      resetItem,
       removeItem
     );
     dock.appendChild(menu);
@@ -202,11 +318,48 @@ export const Dock = {
       setDisabled(backItem, !browser?.canGoBack);
       setDisabled(forwardItem, !browser?.canGoForward);
       setDisabled(appReloadItem, !browser);
+      setDisabled(originReloadItem, !browser);
+      setDisabled(settingsItem, !browser);
+      const off = !!menuApp?.disabled;
+      disableItem.setAttribute("label", off ? "Enable" : "Disable");
+    });
+    menu.addEventListener("popupshown", e => {
+      if (e.target === menu) {
+        paintIcons(win, menu);
+      }
     });
     const menuBrowser = () => (menuApp ? apps.browserFor(menuApp.id) : null);
     backItem.addEventListener("command", () => menuBrowser()?.goBack());
     forwardItem.addEventListener("command", () => menuBrowser()?.goForward());
     appReloadItem.addEventListener("command", () => menuBrowser()?.reload());
+    originReloadItem.addEventListener("command", () => {
+      const browser = menuBrowser();
+      if (browser && menuApp) {
+        browser.fixupAndLoadURIString(menuApp.url, {
+          triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+        });
+      }
+    });
+    // Settings: Firefox's own site settings (Page Info, Permissions tab) for
+    // the page the app shows, using the app's own session.
+    settingsItem.addEventListener("command", () => {
+      const browser = menuBrowser();
+      if (!browser) {
+        return;
+      }
+      try {
+        win.BrowserCommands.pageInfo(
+          browser.currentURI.spec,
+          "permTab",
+          null,
+          browser.browsingContext,
+          browser
+        );
+      } catch (e) {
+        console.error("[Dockdragon] Page Info failed, opening privacy settings", e);
+        win.openTrustedLinkIn("about:preferences#privacy", "tab");
+      }
+    });
 
     const addApp = async () => {
       const fields = await PinDialog.open(win, null);
@@ -219,16 +372,38 @@ export const Dock = {
       const app = await Store.add(fields);
       apps.launch(app).catch(e => console.error("[Dockdragon] launch failed", e));
     };
+    // The page the app shows now, if it is a normal web page.
+    const currentPageOf = app => {
+      try {
+        const uri = apps.browserFor(app.id)?.currentURI;
+        return uri && (uri.schemeIs("http") || uri.schemeIs("https")) ? uri.spec : "";
+      } catch (e) {
+        return "";
+      }
+    };
     const editApp = async app => {
-      const fields = await PinDialog.open(win, app);
+      const fields = await PinDialog.open(win, app, {
+        currentUrl: currentPageOf(app),
+      });
       if (!fields) {
         return;
       }
+      const wasRunning = !!apps.browserFor(app.id);
+      const wasActive = apps.activeAppId() === app.id;
       fields.userContextId = app.userContextId || 0;
       if (!fields.useDefaultSession && !fields.userContextId) {
         fields.userContextId = await Store.allocateContainerId();
       }
       await Store.update(app.id, fields);
+      // A changed address or session restarts the app: bring it back up.
+      if (wasRunning && !app.disabled) {
+        await apps
+          .launch(app)
+          .catch(e => console.error("[Dockdragon] launch failed", e));
+        if (wasActive) {
+          await apps.open(app).catch(() => {});
+        }
+      }
     };
     const removeApp = async app => {
       if (
@@ -244,7 +419,92 @@ export const Dock = {
         }
       }
     };
+    // OK / Cancel question; Cancel is the default button. true = confirmed.
+    const confirmAction = (title, text, actionLabel) => {
+      const prompt = Services.prompt;
+      const flags =
+        prompt.BUTTON_POS_0 * prompt.BUTTON_TITLE_IS_STRING +
+        prompt.BUTTON_POS_1 * prompt.BUTTON_TITLE_CANCEL +
+        prompt.BUTTON_POS_1_DEFAULT;
+      return (
+        prompt.confirmEx(win, title, text, flags, actionLabel, null, null, null, {}) === 0
+      );
+    };
+    // Hide: off the dock, but the app keeps running. Show it again from the
+    // "Dock Apps" button or the Hide/Show submenu of the dock menu.
+    const setAppShown = async (app, shown) => {
+      if (!shown && apps.activeAppId() === app.id) {
+        apps.leave();
+      }
+      await Store.setAppHidden(app.id, !shown);
+    };
+    // Disable: the app is unloaded (no tab, no memory, no CPU) but stays in
+    // the dock, greyed out. Its logins and data are kept.
+    const setAppEnabled = async (app, enabled) => {
+      if (!enabled && apps.activeAppId() === app.id) {
+        apps.leave();
+      }
+      await Store.setAppDisabled(app.id, !enabled);
+      if (enabled) {
+        await apps
+          .launch(app)
+          .catch(e => console.error("[Dockdragon] launch failed", e));
+      }
+    };
+    // Reset: as if the app was removed and added again (new empty session).
+    const resetApp = async app => {
+      const shared = app.useDefaultSession;
+      const host = (() => {
+        try {
+          return Services.io.newURI(app.url).host;
+        } catch (e) {
+          return app.url;
+        }
+      })();
+      const text = shared
+        ? `Reset "${app.name}"?\n\nThis app uses your normal browser session, so ` +
+          `all cookies, local storage and cache of ${host} will be deleted - ` +
+          `also for your regular tabs. You will be signed out.\n\nThis cannot be undone.`
+        : `Reset "${app.name}"?\n\nIts cookies, local storage, cache and saved ` +
+          `logins will be deleted and it starts again from scratch, as if it ` +
+          `was removed and added again. It stays in the dock.\n\nThis cannot be undone.`;
+      if (!confirmAction("Reset app", text, "Reset")) {
+        return;
+      }
+      const wasActive = apps.activeAppId() === app.id;
+      if (wasActive) {
+        apps.leave();
+      }
+      apps.close(app.id);
+      try {
+        if (shared) {
+          await Compat.clearSiteData(app.url);
+        } else if (app.userContextId) {
+          // A brand new session id; the old one is wiped.
+          const oldId = app.userContextId;
+          await Store.setContainer(app.id, await Store.allocateContainerId());
+          Compat.removeContainer(oldId);
+        }
+      } catch (e) {
+        console.error("[Dockdragon] reset failed", e);
+        Services.prompt.alert(win, "Reset app", `Could not reset "${app.name}".`);
+      }
+      if (!app.disabled) {
+        await apps
+          .launch(app)
+          .catch(e => console.error("[Dockdragon] launch failed", e));
+        if (wasActive) {
+          await apps.open(app).catch(() => {});
+        }
+      }
+    };
     editItem.addEventListener("command", () => menuApp && editApp(menuApp));
+    hideItem.addEventListener("command", () => menuApp && setAppShown(menuApp, false));
+    disableItem.addEventListener(
+      "command",
+      () => menuApp && setAppEnabled(menuApp, !!menuApp.disabled)
+    );
+    resetItem.addEventListener("command", () => menuApp && resetApp(menuApp));
     removeItem.addEventListener("command", () => menuApp && removeApp(menuApp));
 
     // ---- Dock apps ----
@@ -285,11 +545,18 @@ export const Dock = {
       }
       const button = el(
         "button",
-        { class: "dd-app", title: app.name, "data-app-id": app.id },
+        {
+          class: app.disabled ? "dd-app dd-disabled" : "dd-app",
+          title: app.disabled ? `${app.name} (disabled)` : app.name,
+          "data-app-id": app.id,
+        },
         [face]
       );
       applyBadge(button, app.id);
       button.addEventListener("click", () => {
+        if (app.disabled) {
+          return; // enable it from its right-click menu
+        }
         if (apps.activeAppId() === app.id) {
           apps.leave(); // clicking the open app again returns to your tabs
           return;
@@ -329,8 +596,8 @@ export const Dock = {
       }
       const add = el("button", {
         class: "dd-add",
-        title: "Pin Site",
-        "aria-label": "Pin Site",
+        title: "Add Site",
+        "aria-label": "Add Site",
       });
       add.addEventListener("click", addApp);
       list.append(add);
@@ -408,7 +675,7 @@ export const Dock = {
     appsMenu.addEventListener("popupshowing", () => {
       appsMenu.replaceChildren();
       if (!Store.apps.length) {
-        appsMenu.append(xul("menuitem", { label: "No Apps Pinned", disabled: "true" }));
+        appsMenu.append(xul("menuitem", { label: "No Apps Added", disabled: "true" }));
         return;
       }
       for (const app of Store.apps) {
@@ -449,6 +716,35 @@ export const Dock = {
       return { submenu, refresh };
     };
 
+    // A submenu with one checkbox per dock app (rebuilt each time it opens).
+    const appChecklist = (label, glyph, isOn, toggle, note) => {
+      const submenu = xul("menu", { label, ...iconAttrs(glyph, "menu-iconic") });
+      const popup = xul("menupopup");
+      submenu.appendChild(popup);
+      popup.addEventListener("popupshowing", e => {
+        if (e.target !== popup) {
+          return;
+        }
+        popup.replaceChildren();
+        if (!Store.apps.length) {
+          popup.append(xul("menuitem", { label: "No Apps Added", disabled: "true" }));
+          return;
+        }
+        for (const app of Store.apps) {
+          const item = xul("menuitem", {
+            type: "checkbox",
+            label: app.name + (note?.(app) || ""),
+          });
+          if (isOn(app)) {
+            item.setAttribute("checked", "true");
+          }
+          item.addEventListener("command", () => toggle(app, !isOn(app)));
+          popup.append(item);
+        }
+      });
+      return submenu;
+    };
+
     // Fills a popup with the Dockdragon options. Used by the options button,
     // right-click on the dock, and the submenu in an app's right-click menu.
     const fillOptions = popup => {
@@ -461,6 +757,70 @@ export const Dock = {
       toolbarItem.addEventListener("command", () =>
         Store.setSetting("showToolbarInApps", !Store.settings.showToolbarInApps)
       );
+      // An on/off entry: an icon on the left and a tick at the far right
+      // (the "acceltext" slot) while it is on, like "Start with Windows".
+      const tickItem = (label, glyph, onCommand) => {
+        const item = xul("menuitem", {
+          label,
+          ...iconAttrs(glyph, "menuitem-iconic"),
+        });
+        item.addEventListener("command", onCommand);
+        return item;
+      };
+      const autoHideItem = tickItem("Auto Hide Dock", "autoHide", () =>
+        Store.setSetting("autoHide", !Store.settings.autoHide)
+      );
+      const badgesItem = tickItem("Show Unread Badges", "badge", () =>
+        Store.setSetting("showBadges", !Store.settings.showBadges)
+      );
+      // Rocket icon like the other menu icons; the tick (acceltext) is at the far right.
+      const autostartItem = xul("menuitem", {
+        label: "Start with Windows",
+        ...iconAttrs("rocket", "menuitem-iconic"),
+      });
+      autostartItem.addEventListener("command", () => {
+        const on = Tray.isAutostart();
+        const ok = confirmAction(
+          "Start with Windows",
+          on
+            ? "Stop Dockdragon from starting when you sign in to Windows?"
+            : "Start Dockdragon automatically when you sign in to Windows?\n\nIt starts hidden in the system tray.",
+          on ? "Turn Off" : "Turn On"
+        );
+        if (ok) {
+          Tray.setAutostart(!on);
+        }
+      });
+      const resetDockItem = xul("menuitem", {
+        label: "Reset Dock Settings",
+        ...iconAttrs("reset", "menuitem-iconic"),
+      });
+      resetDockItem.addEventListener("command", () => {
+        if (
+          confirmAction(
+            "Reset Dock Settings",
+            "Reset the dock's size, position, icon size, auto hide, badges and toolbar options to their defaults?\n\nYour dock apps and their data are not touched.",
+            "Reset"
+          )
+        ) {
+          Store.resetSettings();
+        }
+      });
+      const quitItem = xul("menuitem", {
+        label: "Quit Dockdragon",
+        ...iconAttrs("power", "menuitem-iconic"),
+      });
+      quitItem.addEventListener("command", () => {
+        if (
+          confirmAction(
+            "Quit Dockdragon",
+            "Quit Dockdragon?\n\nAll browser windows close and the dock apps stop running (no more notifications).",
+            "Quit"
+          )
+        ) {
+          Tray.quit();
+        }
+      });
       const sizeMenu = radioSubmenu("Dock Size", "dockSize", SIZE_CHOICES, "dockSize");
       const positionMenu = radioSubmenu(
         "Dock Position",
@@ -475,11 +835,41 @@ export const Dock = {
       popup.append(
         reloadItem,
         toolbarItem,
+        autoHideItem,
+        badgesItem,
+        xul("menuseparator"),
+        appChecklist(
+          "Show/Hide Dock Apps",
+          "eye",
+          app => !app.hidden,
+          setAppShown,
+          app => (app.disabled ? " (disabled)" : "")
+        ),
+        appChecklist(
+          "Enable/Disable Dock Apps",
+          "toggle",
+          app => !app.disabled,
+          setAppEnabled,
+          app => (app.hidden ? " (hidden)" : "")
+        ),
         xul("menuseparator"),
         sizeMenu.submenu,
         positionMenu.submenu,
-        iconMenu.submenu
+        iconMenu.submenu,
+        xul("menuseparator"),
+        autostartItem,
+        resetDockItem,
+        quitItem
       );
+      // Power Sleep is a separate feature (PowerSleep.sys.mjs). This is its
+      // only hook: a section of its own, in front of "Start with Windows".
+      try {
+        ChromeUtils.importESModule(
+          "resource:///modules/dockdragon/PowerSleep.sys.mjs"
+        ).PowerSleep.addMenu(win, popup, autostartItem.previousElementSibling);
+      } catch (e) {
+        console.error("[Dockdragon] Power Sleep menu unavailable", e);
+      }
       popup.addEventListener("popupshowing", e => {
         if (e.target !== popup) {
           return;
@@ -494,10 +884,20 @@ export const Dock = {
           "data-dd-glyph",
           Store.settings.dockPosition === "right" ? "positionRight" : "positionLeft"
         );
+        const setTick = (item, on) => item.setAttribute("acceltext", on ? "\u2713" : "");
+        setTick(autoHideItem, Store.settings.autoHide);
+        setTick(badgesItem, Store.settings.showBadges);
+        // read fresh each time, so a change made in the tray shows here too
+        setTick(autostartItem, Tray.isAutostart());
         sizeMenu.refresh();
         positionMenu.refresh();
         iconMenu.refresh();
         paintIcons(win, popup);
+      });
+      popup.addEventListener("popupshown", e => {
+        if (e.target === popup) {
+          paintIcons(win, popup);
+        }
       });
     };
 
@@ -539,6 +939,33 @@ export const Dock = {
       );
     });
 
+    // ---- Permission prompts ----
+    // Firefox anchors them to the address bar. While a dock app hides the
+    // toolbar there is no usable anchor, so the prompt never shows up where
+    // you can see it. Anchor it to the app's dock button instead.
+    try {
+      const notifications = win.PopupNotifications;
+      const original = notifications?._getVisibleAnchorElement;
+      if (notifications && !notifications._ddAnchorHooked) {
+        notifications._ddAnchorHooked = true;
+        notifications._getVisibleAnchorElement = function (anchor) {
+          const root = doc.documentElement;
+          if (
+            root.hasAttribute("dockdragon-hide-toolbar") ||
+            root.hasAttribute("dockdragon-hide-navbar")
+          ) {
+            const target = list.querySelector(".dd-app.dd-active") || dock;
+            if (target.checkVisibility()) {
+              return target;
+            }
+          }
+          return original ? original.call(this, anchor) : anchor;
+        };
+      }
+    } catch (e) {
+      console.error("[Dockdragon] permission prompt anchor not set", e);
+    }
+
     // ---- Placement and settings ----
     // The dock sits right next to the page, after the built-in sidebar and
     // vertical tabs. Firefox orders these with CSS, so copy the page's order.
@@ -559,8 +986,47 @@ export const Dock = {
       const pageZ = parseInt(pageStyle.zIndex, 10) || 0;
       dock.style.zIndex = String(Math.max(5, pageZ + 1));
     };
+    // ---- Auto Hide ----
+    const AUTO_HIDE_MS = 3000;
+    let hideTimer = 0;
+    const showDock = () => {
+      win.clearTimeout(hideTimer);
+      dock.removeAttribute("autohidden");
+    };
+    const hideSoon = () => {
+      win.clearTimeout(hideTimer);
+      if (!dock.hasAttribute("autohide")) {
+        return;
+      }
+      hideTimer = win.setTimeout(() => {
+        // Not while the mouse is on it or a menu / dialog is open.
+        if (
+          dock.matches(":hover") ||
+          dock.querySelector('menupopup[state="open"], panel[state="open"]') ||
+          doc.querySelector("#dd-pin[open]")
+        ) {
+          hideSoon();
+          return;
+        }
+        dock.setAttribute("autohidden", "");
+      }, AUTO_HIDE_MS);
+    };
+    dock.addEventListener("mouseenter", () => dock.hasAttribute("autohide") && showDock());
+    dock.addEventListener("mouseleave", hideSoon);
+    dock.addEventListener("popupshowing", () => dock.hasAttribute("autohide") && showDock());
+    dock.addEventListener("popuphidden", hideSoon);
+
     const applySettings = () => {
       const s = Store.settings;
+      doc.documentElement.toggleAttribute("dockdragon-hide-badges", !s.showBadges);
+      if (!!s.autoHide !== dock.hasAttribute("autohide")) {
+        dock.toggleAttribute("autohide", !!s.autoHide);
+        if (s.autoHide) {
+          hideSoon();
+        } else {
+          showDock();
+        }
+      }
       const side = s.dockPosition === "right" ? "right" : "left";
       dock.style.setProperty("--dd-dock-pref", (DOCK_PX[s.dockSize] ?? 60) + "px");
       dock.style.setProperty("--dd-icon", (ICON_PX[s.iconSize] ?? 30) + "px");
@@ -603,45 +1069,147 @@ export const Dock = {
     win.addEventListener("unload", stopListening, { once: true });
 
     // ---- Match the dock to the browser frame colour (the theme) ----
-    const sampleFrameColor = () => {
-      for (const id of ["navigator-toolbox", "TabsToolbar"]) {
-        const node = doc.getElementById(id);
-        if (!node) {
-          continue;
+    // Dock colour = the frame colour behind the toolbars; dock text = the
+    // toolbar's text colour. Both are always set (never left to a fixed dark
+    // fallback), so a light theme gives a light dock.
+    const root = doc.documentElement;
+    const bgOf = node => {
+      if (!node) {
+        return null;
+      }
+      const c = parseColor(win.getComputedStyle(node).backgroundColor);
+      return c && c.a > 0 ? c : null;
+    };
+    // Best guess when the theme gives no usable colour at all.
+    const guessDark = () => {
+      const text = root.getAttribute("lwthemetextcolor");
+      if (text === "bright") {
+        return true;
+      }
+      if (text === "dark") {
+        return false;
+      }
+      return win.matchMedia("(prefers-color-scheme: dark)").matches;
+    };
+    // Reads the colour the window really paints just above the dock (the
+    // toolbar / tab bar edge), so translucent theme colours, overlays and
+    // images are included exactly as drawn. Returns null when it cannot be
+    // read (the caller then uses the computed styles below).
+    const samplePaintedColor = () => {
+      try {
+        const r = dock.getBoundingClientRect();
+        const x = Math.floor(r.left + r.width / 2);
+        const y = Math.floor(r.top) - 3;
+        if (r.width < 2 || y < 0) {
+          return null;
         }
-        const color = win.getComputedStyle(node).backgroundColor;
-        if (color && color !== "transparent" && color !== "rgba(0, 0, 0, 0)") {
-          return color;
+        const canvas = doc.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
+        canvas.width = 1;
+        canvas.height = 1;
+        const ctx = canvas.getContext("2d");
+        ctx.drawWindow(win, x, y, 1, 1, "rgba(0, 0, 0, 0)");
+        const d = ctx.getImageData(0, 0, 1, 1).data;
+        // Only a fully painted pixel counts.
+        return d[3] === 255 ? { r: d[0], g: d[1], b: d[2], a: 1 } : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    const sampleFrameColor = () => {
+      const painted = samplePaintedColor();
+      if (painted) {
+        return painted;
+      }
+      const fallback = guessDark()
+        ? { r: 28, g: 27, b: 34, a: 1 }
+        : { r: 249, g: 249, b: 251, a: 1 };
+      // The frame first (as before), then whatever sits behind it.
+      const candidates = [
+        doc.getElementById("navigator-toolbox"),
+        doc.getElementById("TabsToolbar"),
+        root,
+        doc.getElementById("nav-bar"),
+      ];
+      for (const node of candidates) {
+        const c = bgOf(node);
+        if (c) {
+          // A see-through colour is blended over the window's own colour.
+          return c.a < 1 ? blend(c, bgOf(root)?.a === 1 ? bgOf(root) : fallback) : c;
         }
       }
-      return "";
+      return fallback;
+    };
+    const sampleTextColor = bg => {
+      const dark = luma(bg) < 128;
+      for (const id of ["nav-bar", "TabsToolbar", "navigator-toolbox"]) {
+        const node = doc.getElementById(id);
+        const c = node && parseColor(win.getComputedStyle(node).color);
+        // Use the theme's text colour only when it can actually be read on
+        // this background.
+        if (c && c.a > 0.5 && Math.abs(luma(c) - luma(bg)) > 100) {
+          return c;
+        }
+      }
+      return dark ? { r: 251, g: 251, b: 254, a: 1 } : { r: 21, g: 20, b: 26, a: 1 };
     };
     let lastColor = null;
+    let dialogRetry = 0;
     const applyTheme = () => {
       // Keep the colour we already have while the toolbox is collapsed.
-      if (doc.documentElement.hasAttribute("dockdragon-hide-toolbar")) {
+      if (root.hasAttribute("dockdragon-hide-toolbar")) {
         return;
       }
-      const color = sampleFrameColor();
-      if (color) {
-        dock.style.setProperty("--dd-bg", color);
-      } else {
-        dock.style.removeProperty("--dd-bg");
+      // A modal dialog (Add / Edit app, Power Sleep lists) dims the window
+      // behind it, and the frame colour is read from what is painted. Keep
+      // the current colour and look again once the dialog is gone.
+      if (doc.querySelector("dialog[open]")) {
+        win.clearTimeout(dialogRetry);
+        dialogRetry = win.setTimeout(applyTheme, 500);
+        return;
       }
-      if (color !== lastColor) {
-        lastColor = color;
-        console.log("[Dockdragon] frame colour: " + (color || "(theme variables)"));
+      const bg = sampleFrameColor();
+      const fg = sampleTextColor(bg);
+      const dark = luma(bg) < 128;
+      themeIsDark = dark;
+      dock.style.setProperty("--dd-bg", cssColor(bg));
+      dock.style.setProperty("--dd-fg", cssColor(fg));
+      // Menus opened from the dock follow the dock's colour scheme too.
+      dock.style.colorScheme = dark ? "dark" : "light";
+      dock.toggleAttribute("dd-light", !dark);
+      const key = cssColor(bg) + "|" + cssColor(fg);
+      if (key !== lastColor) {
+        lastColor = key;
+        console.log(`[Dockdragon] frame colour: ${cssColor(bg)}, text: ${cssColor(fg)}`);
       }
     };
     let themeTimer = 0;
+    let themeTimer2 = 0;
+    // A theme switch is applied in steps (and Firefox fades colours), so read
+    // it again a little later as well.
     const scheduleTheme = () => {
       win.clearTimeout(themeTimer);
+      win.clearTimeout(themeTimer2);
       themeTimer = win.setTimeout(applyTheme, 150);
+      themeTimer2 = win.setTimeout(applyTheme, 900);
     };
     const themeObserver = { observe: scheduleTheme };
     Services.obs.addObserver(themeObserver, "lightweight-theme-styling-update");
     const colorScheme = win.matchMedia("(prefers-color-scheme: dark)");
     colorScheme.addEventListener("change", scheduleTheme);
+    // Firefox writes the theme's colours as attributes / variables on the
+    // window element, so watching it also catches theme changes that send no
+    // notification (for example switching between the built-in light / dark).
+    const rootWatcher = new win.MutationObserver(scheduleTheme);
+    rootWatcher.observe(root, {
+      attributes: true,
+      attributeFilter: [
+        "lwtheme",
+        "lwthemetextcolor",
+        "style",
+        "brighttext",
+        "lwt-default-theme-in-dark-mode",
+      ],
+    });
     // Switching between horizontal and vertical tabs applies right away.
     const stopWatchingTabs = Compat.onVerticalTabsChange(() => {
       updateChrome();
@@ -658,10 +1226,24 @@ export const Dock = {
         );
         colorScheme.removeEventListener("change", scheduleTheme);
         win.removeEventListener("focus", scheduleTheme);
+        rootWatcher.disconnect();
       },
       { once: true }
     );
     applyTheme();
+
+    // System tray: close-to-tray for this window, and tray menu access to apps.
+    Tray.registerWindow(win, { openApp: app => apps.open(app) });
+
+    // Status badges on the dock icons (sleeping, offline, page error). A
+    // separate module; this is its only hook.
+    try {
+      ChromeUtils.importESModule(
+        "resource:///modules/dockdragon/DockStatus.sys.mjs"
+      ).DockStatus.attach(win);
+    } catch (e) {
+      console.error("[Dockdragon] status badges unavailable", e);
+    }
 
     console.log("[Dockdragon] dock attached");
   },

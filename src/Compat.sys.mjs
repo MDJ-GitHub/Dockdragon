@@ -39,15 +39,6 @@ export const Compat = {
     } catch (e) {
       console.warn("[Dockdragon] could not enable containers pref", e);
     }
-    try {
-      // Keep our tab marker across session restore.
-      const { SessionStore } = ChromeUtils.importESModule(
-        "resource:///modules/sessionstore/SessionStore.sys.mjs"
-      );
-      SessionStore.persistTabAttribute("dockdragon-app");
-    } catch (e) {
-      console.warn("[Dockdragon] could not persist tab attribute", e);
-    }
   },
 
   // Tiny DOM builder for HTML elements inside chrome windows.
@@ -181,6 +172,27 @@ export const Compat = {
     } catch (e) {
       // not registered: nothing to do
     }
+  },
+
+  // Deletes cookies, local storage and caches of one site (all sessions, since
+  // an app that uses the normal session shares them with regular tabs).
+  async clearSiteData(url) {
+    const uri = Services.io.newURI(url);
+    let domain = uri.host;
+    try {
+      domain = Services.eTLD.getBaseDomain(uri);
+    } catch (e) {
+      // an IP address or "localhost": use the host as it is
+    }
+    const flags =
+      Ci.nsIClearDataService.CLEAR_COOKIES |
+      Ci.nsIClearDataService.CLEAR_DOM_STORAGE |
+      Ci.nsIClearDataService.CLEAR_ALL_CACHES;
+    await new Promise(resolve =>
+      Services.clearData.deleteDataFromBaseDomain(domain, true, flags, {
+        onDataDeleted: resolve,
+      })
+    );
   },
 
   // Opens (or closes) Firefox's main menu next to any element.

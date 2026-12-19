@@ -12,6 +12,8 @@ const DEFAULT_SETTINGS = {
   dockPosition: "left", // left | right
   iconSize: "small", // tiny | small | medium | large | xlarge | huge
   showToolbarInApps: false, // keep Firefox's toolbar visible inside dock apps
+  autoHide: false, // slide the dock away a few seconds after the mouse leaves
+  showBadges: true, // red unread counts on the dock icons
 };
 const state = {
   version: 1,
@@ -126,6 +128,14 @@ export const Store = {
     notify();
   },
 
+  // Back to the defaults. Pinned apps are not touched.
+  async resetSettings() {
+    await this.init();
+    Object.assign(state.settings, DEFAULT_SETTINGS);
+    await save();
+    notify();
+  },
+
   async setAppHidden(id, hidden) {
     await this.init();
     const app = state.apps.find(a => a.id === id);
@@ -133,6 +143,18 @@ export const Store = {
       return;
     }
     app.hidden = !!hidden;
+    await save();
+    notify();
+  },
+
+  // A disabled app stays in the dock but is not loaded: no tab, no resources.
+  async setAppDisabled(id, disabled) {
+    await this.init();
+    const app = state.apps.find(a => a.id === id);
+    if (!app) {
+      return;
+    }
+    app.disabled = !!disabled;
     await save();
     notify();
   },

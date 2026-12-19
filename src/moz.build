@@ -8,12 +8,20 @@ EXTRA_JS_MODULES.dockdragon += [
     "Dock.sys.mjs",
     "DockdragonBadgeChild.sys.mjs",
     "DockdragonBadgeParent.sys.mjs",
+    "DockdragonCommandLine.sys.mjs",
     "DockdragonStartup.sys.mjs",
+    "DockStatus.sys.mjs",
     "IconFinder.sys.mjs",
     "PinDialog.sys.mjs",
+    "PowerSleep.sys.mjs",
     "SiteRules.sys.mjs",
     "Store.sys.mjs",
     "Style.sys.mjs",
+    "Tray.sys.mjs",
+    "TrayGlyphs.sys.mjs",
+    "TrayNative.sys.mjs",
+    "TrayText.sys.mjs",
+    "TrayWorker.js",
 ]
 
 XPCOM_MANIFESTS += [

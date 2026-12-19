@@ -8,21 +8,55 @@ export const CSS = `
   --dd-dock-pref: 60px;
   /* Faint line like the one under the toolbar / next to vertical tabs */
   --dd-border: var(--chrome-content-separator-color, color-mix(in srgb, currentColor 18%, transparent));
-  /* Dock colour = the browser frame colour (sampled by Dock.sys.mjs, with
-     theme variables as a fallback) */
-  --dd-fill: var(--dd-bg, var(--lwt-accent-color, var(--toolbar-bgcolor, #1c1b22)));
+  /* Dock colour = the browser frame colour and text = the toolbar text
+     colour (both sampled by Dock.sys.mjs, so a light theme gives a light
+     dock). The light-dark() values only matter before the first sample. */
+  color-scheme: light dark;
+  --dd-fill: var(--dd-bg, light-dark(#f9f9fb, #1c1b22));
+  --dd-ink: var(--dd-fg, light-dark(#15141a, #fbfbfe));
 
   position: relative;
   /* Must sit above the page so the corner pieces are not hidden by it
      (raised further at runtime if Firefox stacks the page higher). */
   z-index: 5;
-  width: max(var(--dd-dock-pref), calc(var(--dd-btn) + var(--dd-gutter, 14px)));
+  --dd-w: max(var(--dd-dock-pref), calc(var(--dd-btn) + var(--dd-gutter, 14px)));
+  width: var(--dd-w);
   padding: 0;
   align-items: center;
   background: var(--dd-fill);
   border: 0;
-  color: var(--lwt-text-color, var(--toolbar-color, #fbfbfe));
+  color: var(--dd-ink);
 }
+
+/* Auto Hide: the page keeps a thin strip (--dd-strip) of room and the dock
+   slides over it, so nothing in the page moves when the dock comes and goes.
+   While hidden only the strip stays visible: move the mouse onto it to show
+   the dock again. */
+#dockdragon-dock[autohide] {
+  --dd-strip: 6px;
+  transition: transform 160ms ease;
+}
+#dockdragon-dock[autohide][position="left"] { margin-right: calc(var(--dd-strip) - var(--dd-w)); }
+#dockdragon-dock[autohide][position="right"] { margin-left: calc(var(--dd-strip) - var(--dd-w)); }
+#dockdragon-dock[autohide][autohidden][position="left"] { transform: translateX(calc(var(--dd-strip) - var(--dd-w))); }
+#dockdragon-dock[autohide][autohidden][position="right"] { transform: translateX(calc(var(--dd-w) - var(--dd-strip))); }
+
+/* The tick at the far right of a menu entry (Start with Windows, Auto Hide
+   Dock, Show Unread Badges) is as bright as the entry's own text (white on a
+   dark menu, black on a light one) instead of the dim shortcut grey. Firefox
+   colours the label inside the container itself, and iconic entries use a
+   different class name from plain ones, so all of them are covered. */
+#dockdragon-dock menuitem[acceltext] > .menu-accel-container,
+#dockdragon-dock menuitem[acceltext] > .menu-accel-container > *,
+#dockdragon-dock menuitem[acceltext] .menu-iconic-accel,
+#dockdragon-dock menuitem[acceltext] .menu-accel {
+  color: inherit !important;
+  opacity: 1 !important;
+  font-weight: 700;
+}
+
+/* Red unread counts can be switched off in the options menu */
+:root[dockdragon-hide-badges] .dd-badge { display: none !important; }
 
 /* The border is only on the edge that touches the page, and the corner
    pieces below continue it around the curve. */
@@ -41,9 +75,17 @@ export const CSS = `
   pointer-events: none;
   box-shadow: 0 0 0 1px var(--dd-border), 0 0 0 12px var(--dd-fill);
 }
-/* The top corner's line sits 1px above the dock, exactly on the toolbar's
-   bottom line, so the two join instead of running side by side. */
-#dockdragon-dock::before { top: 0; }
+/* The top corner is clipped exactly at its top edge. It used to overflow 1px
+   upwards, which painted an extra dark line over the toolbar's bottom line
+   next to the curve. */
+/* The top corner starts --dd-lift above the dock so its fill also covers the
+   1px line that runs along the top of the page, which used to stay visible
+   over the curve. Set --dd-lift to 0px to go back to the old position. */
+#dockdragon-dock::before {
+  --dd-lift: 1px;
+  top: calc(var(--dd-lift) * -1);
+  height: calc(var(--dd-radius) + var(--dd-lift));
+}
 #dockdragon-dock::after { bottom: 1px; }
 /* With no toolbar, the top corner touches the window buttons, so it takes
    the same tint as their area (keep the 10% equal to #dd-controls). */
@@ -59,9 +101,9 @@ export const CSS = `
 #dockdragon-dock[position="right"]::before,
 #dockdragon-dock[position="right"]::after { right: calc(100% + 1px); }
 
-#dockdragon-dock[position="left"]::before { border-top-left-radius: var(--dd-radius); clip-path: inset(-1px 0 0 -1px); }
+#dockdragon-dock[position="left"]::before { border-top-left-radius: var(--dd-radius); clip-path: inset(0 0 0 -1px); }
 #dockdragon-dock[position="left"]::after { border-bottom-left-radius: var(--dd-radius); clip-path: inset(0 0 -1px -1px); }
-#dockdragon-dock[position="right"]::before { border-top-right-radius: var(--dd-radius); clip-path: inset(-1px -1px 0 0); }
+#dockdragon-dock[position="right"]::before { border-top-right-radius: var(--dd-radius); clip-path: inset(0 -1px 0 0); }
 #dockdragon-dock[position="right"]::after { border-bottom-right-radius: var(--dd-radius); clip-path: inset(0 -1px -1px 0); }
 
 /* Window buttons (close / maximize / minimize), stacked at the top */
@@ -136,12 +178,20 @@ export const CSS = `
   right: -2px;
   min-width: 16px;
   height: 16px;
-  padding: 0 4px;
+  padding: 0 3px 1px;
   box-sizing: border-box;
   border-radius: 8px;
   background: #e5242c;
   color: #fff;
-  font: 700 10px/16px system-ui, sans-serif;
+  /* Flex centring on both axes; the 1px bottom padding lifts the digits by
+     half a pixel, because the font's digits sit slightly low in the line.
+     Tabular digits give "1" the same width as the others so it is centred
+     like them. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 12px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
   text-align: center;
   box-shadow: 0 0 0 2px var(--dd-fill);
   pointer-events: none;
@@ -161,6 +211,20 @@ export const CSS = `
 @keyframes dd-spin {
   to { transform: rotate(360deg); }
 }
+.dd-app.dd-disabled { opacity: 0.4; filter: grayscale(1); cursor: default; }
+.dd-app.dd-disabled:hover { background: transparent; }
+/* Back / Forward / Reload as one row of icon buttons, like Firefox's page menu */
+#dockdragon-dock menugroup.dd-nav { display: flex; flex-direction: row; }
+#dockdragon-dock menugroup.dd-nav > menuitem {
+  flex: 1;
+  justify-content: center;
+  min-width: 48px;
+  padding-inline: 0;
+}
+#dockdragon-dock menugroup.dd-nav > menuitem > .menu-iconic-text,
+#dockdragon-dock menugroup.dd-nav > menuitem > .menu-text,
+#dockdragon-dock menugroup.dd-nav > menuitem > .menu-accel-container { display: none; }
+#dockdragon-dock menugroup.dd-nav > menuitem > .menu-iconic-left { margin: 0; }
 .dd-app.dd-active { background: color-mix(in srgb, currentColor 22%, transparent); }
 .dd-app img { width: var(--dd-icon); height: var(--dd-icon); object-fit: contain; border-radius: 6px; }
 .dd-letter {
@@ -259,7 +323,7 @@ export const CSS = `
   inherits: false;
   initial-value: 0deg;
 }
-@keyframes dd-spin { to { --dd-angle: 360deg; } }
+@keyframes dd-border-spin { to { --dd-angle: 360deg; } }
 
 #dd-pin {
   --dd-panel: var(--arrowpanel-background, #2b2a33);
@@ -277,11 +341,40 @@ export const CSS = `
   color: var(--arrowpanel-color, #fbfbfe);
   font: 13px system-ui, sans-serif;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-  animation: dd-spin 4s linear infinite; /* easy knob: rotation speed */
+  animation: dd-border-spin 4s linear infinite; /* easy knob: rotation speed */
 }
-#dd-pin[open] { display: flex; }
+#dd-pin[open] {
+  display: flex;
+  /* easy knob: 180ms = zoom-in speed */
+  animation: dd-border-spin 4s linear infinite, dd-zoom-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+#dd-pin[open]::backdrop { animation: dd-fade-in 180ms ease-out; }
+#dd-pin.dd-closing {
+  animation: dd-border-spin 4s linear infinite, dd-zoom-out 150ms ease-in forwards;
+}
+#dd-pin.dd-closing::backdrop { animation: dd-fade-out 150ms ease-in forwards; }
+@keyframes dd-zoom-in { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes dd-zoom-out { from { transform: scale(1); opacity: 1; } to { transform: scale(0.85); opacity: 0; } }
+@keyframes dd-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dd-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #dd-pin[open], #dd-pin.dd-closing { animation: dd-border-spin 4s linear infinite; }
+  #dd-pin[open]::backdrop, #dd-pin.dd-closing::backdrop { animation: none; }
+}
+/* Injection panel: the dialog widens (slides open) and the panel, which is
+   always there but clipped, is revealed; closing slides it back. easy knob:
+   260ms = slide speed */
+#dd-pin {
+  transition: width 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* grows from the centre: auto side margins split the extra width evenly */
+  inset-inline: 0;
+  margin-inline: auto;
+}
 #dd-pin.dd-wide { width: 1040px; }
-#dd-pin .dd-form { flex: 0 1 480px; min-width: 0; overflow: auto; }
+/* fixed widths, so nothing reflows while the dialog slides */
+#dd-pin .dd-form { flex: 0 0 min(480px, calc(94vw - 6px)); min-width: 0; overflow: auto; }
+#dd-pin:not(.dd-wide) .dd-side { visibility: hidden; transition: visibility 0s 260ms; }
+@media (prefers-reduced-motion: reduce) { #dd-pin { transition: none; } }
 
 /* Injections: three buttons, and the side panel they open */
 #dd-pin .dd-inj-row { display: flex; gap: 8px; }
@@ -292,7 +385,10 @@ export const CSS = `
   outline-offset: -2px;
 }
 #dd-pin .dd-side {
-  flex: 1 1 560px;
+  /* border-box, so the padding is inside the width and the text box does not
+     run into the right border */
+  box-sizing: border-box;
+  flex: 1 0 540px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -325,8 +421,11 @@ export const CSS = `
 #dd-pin .dd-body { padding: 8px 22px 4px; display: flex; flex-direction: column; gap: 20px; }
 #dd-pin .dd-section { display: flex; flex-direction: column; gap: 10px; }
 #dd-pin .dd-label { font-size: 12px; font-weight: 600; opacity: 0.75; }
+#dd-pin .dd-origin-btn { align-self: flex-start; padding: 6px 12px; font-size: 12px; }
 #dd-pin .dd-field { display: flex; flex-direction: column; gap: 6px; }
-#dd-pin input[type="text"], #dd-pin select {
+#dd-pin input[type="text"], #dd-pin input[type="number"], #dd-pin select {
+  width: 100%;
+  box-sizing: border-box;
   padding: 9px 11px;
   border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
   border-radius: 8px;
@@ -334,7 +433,9 @@ export const CSS = `
   color: inherit;
   font: inherit;
 }
-#dd-pin input[type="text"]:focus, #dd-pin select:focus {
+/* space between the number and the up/down buttons */
+#dd-pin input[type="number"] { padding-inline-end: 10px; }
+#dd-pin input[type="text"]:focus, #dd-pin input[type="number"]:focus, #dd-pin select:focus {
   outline: 2px solid var(--focus-outline-color, #0061e0);
   outline-offset: -1px;
 }
@@ -384,7 +485,6 @@ export const CSS = `
 }
 #dd-pin .dd-preview { width: 40px; height: 40px; object-fit: contain; border-radius: 8px; }
 #dd-pin .dd-icon-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-#dd-pin .dd-mode-desc { margin: 0; }
 
 /* Switch-style row */
 #dd-pin .dd-switch { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }

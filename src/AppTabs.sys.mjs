@@ -7,6 +7,12 @@ import { Store } from "resource:///modules/dockdragon/Store.sys.mjs";
 
 const ATTR = "dockdragon-app";
 
+function sessionStore() {
+  return ChromeUtils.importESModule(
+    "resource:///modules/sessionstore/SessionStore.sys.mjs"
+  ).SessionStore;
+}
+
 // Changes when the app's CSS or JS Injection changes.
 const pageCode = app => JSON.stringify([app.css || "", app.js || ""]);
 
@@ -89,6 +95,13 @@ export class AppTabs {
         skipAnimation: true,
       });
       tab.setAttribute(ATTR, app.id);
+      // Firefox only keeps a fixed list of tab attributes through session
+      // restore, so the marker is also stored as a custom tab value.
+      try {
+        sessionStore().setCustomTabValue(tab, ATTR, app.id);
+      } catch (e) {
+        console.warn("[Dockdragon] could not store tab marker", e);
+      }
       if (!tab.selected) {
         gBrowser.hideTab(tab);
       }
@@ -107,11 +120,17 @@ export class AppTabs {
 
   // Starts the app in the background (no switching).
   async launch(app) {
+    if (app.disabled) {
+      return;
+    }
     await this.#ensureTab(app);
   }
 
   // Shows the app in the content area.
   async open(app) {
+    if (app.disabled) {
+      return;
+    }
     const gBrowser = this.win.gBrowser;
     const current = gBrowser.selectedTab;
     if (current && !current.hasAttribute(ATTR)) {
@@ -145,12 +164,13 @@ export class AppTabs {
     }
   }
 
-  // Closes tabs whose app was removed or whose settings changed.
+  // Closes tabs whose app was removed, disabled or whose settings changed.
   reconcile() {
     for (const [id, rec] of this.map) {
       const app = Store.apps.find(a => a.id === id);
       if (
         !app ||
+        app.disabled || // unload it: the tab goes, the dock button stays
         app.url !== rec.url ||
         this.#effectiveContext(app) !== rec.ucid
       ) {
@@ -178,6 +198,17 @@ export class AppTabs {
   discardRestored() {
     const known = new Set([...this.map.values()].map(rec => rec.tab));
     for (const tab of Array.from(this.win.gBrowser.tabs)) {
+      // Restored tabs lost the attribute; get it back from the stored value.
+      if (!tab.hasAttribute(ATTR)) {
+        try {
+          const id = sessionStore().getCustomTabValue(tab, ATTR);
+          if (id) {
+            tab.setAttribute(ATTR, id);
+          }
+        } catch (e) {
+          // not a restored dock tab
+        }
+      }
       if (tab.hasAttribute(ATTR) && !known.has(tab)) {
         this.win.gBrowser.removeTab(tab);
       }
