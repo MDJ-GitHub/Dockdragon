@@ -13,6 +13,22 @@ export class DockdragonStartup {
     switch (topic) {
       case "profile-after-change":
         console.log("[Dockdragon] startup component loaded");
+        try {
+          // Its own file: Firefox's default privacy settings for Dockdragon.
+          ChromeUtils.importESModule(
+            "resource:///modules/dockdragon/PrivacyDefaults.sys.mjs"
+          ).PrivacyDefaults.apply();
+        } catch (e) {
+          console.warn("[Dockdragon] privacy defaults unavailable", e);
+        }
+        try {
+          // Its own files: canvas and audio readouts are altered in pages.
+          ChromeUtils.importESModule(
+            "resource:///modules/dockdragon/FingerprintShield.sys.mjs"
+          ).FingerprintShield.register();
+        } catch (e) {
+          console.warn("[Dockdragon] fingerprint shield unavailable", e);
+        }
         Services.obs.addObserver(this, "browser-delayed-startup-finished");
         break;
       case "browser-delayed-startup-finished":

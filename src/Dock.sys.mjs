@@ -861,14 +861,15 @@ export const Dock = {
         resetDockItem,
         quitItem
       );
-      // Power Sleep is a separate feature (PowerSleep.sys.mjs). This is its
-      // only hook: a section of its own, in front of "Start with Windows".
+      // Optional features (Power Sleep, ad blocker...) add their own menu
+      // section here. Their code lives in Features.sys.mjs and the modules it
+      // lists; this is the only menu hook.
       try {
         ChromeUtils.importESModule(
-          "resource:///modules/dockdragon/PowerSleep.sys.mjs"
-        ).PowerSleep.addMenu(win, popup, autostartItem.previousElementSibling);
+          "resource:///modules/dockdragon/Features.sys.mjs"
+        ).Features.addMenus(win, popup, autostartItem.previousElementSibling);
       } catch (e) {
-        console.error("[Dockdragon] Power Sleep menu unavailable", e);
+        console.error("[Dockdragon] optional features menu unavailable", e);
       }
       popup.addEventListener("popupshowing", e => {
         if (e.target !== popup) {
@@ -1235,14 +1236,14 @@ export const Dock = {
     // System tray: close-to-tray for this window, and tray menu access to apps.
     Tray.registerWindow(win, { openApp: app => apps.open(app) });
 
-    // Status badges on the dock icons (sleeping, offline, page error). A
-    // separate module; this is its only hook.
+    // Optional features that work on the dock window (status badges...).
+    // Separate modules, listed in Features.sys.mjs; this is the only hook.
     try {
       ChromeUtils.importESModule(
-        "resource:///modules/dockdragon/DockStatus.sys.mjs"
-      ).DockStatus.attach(win);
+        "resource:///modules/dockdragon/Features.sys.mjs"
+      ).Features.attach(win);
     } catch (e) {
-      console.error("[Dockdragon] status badges unavailable", e);
+      console.error("[Dockdragon] optional features unavailable", e);
     }
 
     console.log("[Dockdragon] dock attached");
