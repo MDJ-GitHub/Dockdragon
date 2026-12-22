@@ -994,15 +994,32 @@ function registerActor() {
 const SHIELD =
   "<path d='M8 1.8l5 1.9v3.6c0 3.1-2.1 5.5-5 6.9-2.9-1.4-5-3.8-5-6.9V3.7z' fill='none' stroke='currentColor' stroke-width='1.4' stroke-linejoin='round'/><path d='M5.6 8l1.7 1.7L10.6 6.3' fill='none' stroke='currentColor' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/>";
 
-function paintShield(win, node, popup) {
-  let color = "#000000";
-  const rgb = win
-    .getComputedStyle(popup)
-    .color.match(/[\d.]+/g)
-    ?.map(Number);
-  if (rgb && 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 128) {
-    color = "#ffffff";
+// True when the menu's text is light (a dark menu). Reads the colour of a real
+// menu item, the same way the dock's own icons do: the popup element itself
+// can have a different colour than its labels in some themes, which used to
+// paint these icons black on a white-text menu.
+function menuTextIsLight(win, popup) {
+  const sample = popup.querySelector("menuitem:not([disabled]), menu:not([disabled])");
+  for (const node of [sample, popup]) {
+    if (!node) {
+      continue;
+    }
+    const css = win.getComputedStyle(node).color;
+    const n = String(css).match(/[\d.]+/g)?.map(Number);
+    if (!n || n.length < 3) {
+      continue;
+    }
+    const k = /^color\(/.test(css) ? 255 : 1; // color(srgb 1 1 1) is 0 to 1
+    if (n.length > 3 && n[3] < 0.5) {
+      continue; // transparent: not the text colour
+    }
+    return 0.299 * n[0] * k + 0.587 * n[1] * k + 0.114 * n[2] * k > 128;
   }
+  return true;
+}
+
+function paintShield(win, node, popup) {
+  const color = menuTextIsLight(win, popup) ? "#ffffff" : "#000000";
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' color='${color}'>${SHIELD}</svg>`;
   const uri = "data:image/svg+xml," + encodeURIComponent(svg);
   if (node.getAttribute("image") !== uri) {
@@ -1159,7 +1176,7 @@ export const AdBlock = {
   cosmeticFor,
   genericCss,
 
-  // The text of "Ad blocker status…".
+  // The text of "Ad blocker status".
   statusReport,
 
   // Builds the "Ad blocker" submenu for the dock options menu `popup`.
@@ -1240,7 +1257,7 @@ export const AdBlock = {
 
     const specificToggle = plain("", siteToggle("specificList"));
     plain(
-      "Edit specific list…",
+      "Edit specific list",
       edit(
         "Ad Blocker Specific List",
         "Ads are blocked on these sites when \"tabs in specific list only\" is on. Subdomains are included.",
@@ -1250,7 +1267,7 @@ export const AdBlock = {
     sub.append(xul("menuseparator"));
     const exceptionToggle = plain("", siteToggle("exceptionList"));
     plain(
-      "Edit exception list…",
+      "Edit exception list",
       edit(
         "Ad Blocker Exception List",
         "Ads are never blocked on these sites while \"Ignore tabs in exception list\" is on. Subdomains are included.",
@@ -1259,7 +1276,7 @@ export const AdBlock = {
     );
 
     sub.append(xul("menuseparator"));
-    plain("Ad blocker status…", async () => {
+    plain("Ad blocker status", async () => {
       Services.prompt.alert(win, "Ad Blocker status", await statusReport());
     });
 

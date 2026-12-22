@@ -98,7 +98,10 @@ const DIALOG_CSS = `
 `;
 
 // Resolves with the new list of sites (Confirm), or null (Cancel / Escape).
-export function editSites(win, title, help, current) {
+// `options` (all optional) lets another feature reuse the window for a list of
+// something else: { normalize(text) -> entry or "", placeholder, empty, noun }.
+export function editSites(win, title, help, current, options = {}) {
+  const normalize = options.normalize ?? normalizeSite;
   const doc = win.document;
   const h = (tag, props = {}, kids = []) => {
     const node = doc.createElementNS(HTML_NS, tag);
@@ -122,7 +125,7 @@ export function editSites(win, title, help, current) {
     const list = h("div", { class: "dd-list" });
     const input = h("input", {
       type: "text",
-      placeholder: "example.com",
+      placeholder: options.placeholder ?? "example.com",
       spellcheck: "false",
     });
     const addBtn = h("button", { type: "button", text: "Add" });
@@ -137,7 +140,7 @@ export function editSites(win, title, help, current) {
     const render = () => {
       list.replaceChildren();
       if (!sites.length) {
-        list.append(h("div", { class: "dd-empty", text: "No sites yet" }));
+        list.append(h("div", { class: "dd-empty", text: options.empty ?? "No sites yet" }));
         return;
       }
       for (const site of sites) {
@@ -162,13 +165,13 @@ export function editSites(win, title, help, current) {
     const addTyped = () => {
       error.textContent = "";
       const tokens = input.value.split(/[\s,;]+/).filter(Boolean);
-      const bad = tokens.filter(t => !normalizeSite(t));
+      const bad = tokens.filter(t => !normalize(t));
       if (bad.length) {
-        error.textContent = "Not a site name: " + bad.slice(0, 3).join(", ");
+        error.textContent = `Not ${options.noun ?? "a site name"}: ` + bad.slice(0, 3).join(", ");
         return false;
       }
       for (const token of tokens) {
-        const site = normalizeSite(token);
+        const site = normalize(token);
         if (!sites.includes(site)) {
           sites.push(site);
         }

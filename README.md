@@ -166,8 +166,122 @@ exception list, add current site, edit lists).
 - Rebuild the wasm: `tools\build-adblock.ps1`; test the engine without
   Firefox: `node packages/adblock/test.mjs [list files]`.
 
+## VPN (Tor)
+
+Sends chosen tabs and dock apps through Tor (or any SOCKS5 server). Dock menu:
+VPN (status line, all tabs / specific list only / dock apps / exception list,
+add current site, edit lists, Server / Region).
+
+- Routing is a proxy filter (`nsIProtocolProxyService.registerChannelFilter`)
+  in `Vpn.sys.mjs`. It only touches requests that belong to a tab in scope and
+  hands every other request on unchanged, so no proxy pref is changed. Browser
+  traffic (updates, extensions) never goes through it. Addresses on this
+  computer or the home network are never sent through Tor.
+- DNS is resolved by the proxy (no DNS leak, `.onion` works).
+- Fail closed: a request in scope is never sent directly. With Tor not ready it
+  fails; an extra observer on `http-on-before-connect` cancels any in-scope
+  request whose final proxy is not the VPN's. While the VPN is on,
+  `network.proxy.failover_direct` is set to false on the default branch (put
+  back when it goes off).
+- Dock apps and tabs are separate, as in the ad blocker: dock apps only follow
+  "Use VPN for dock apps"; the lists are for tabs only. Everything is off by
+  default.
+- Server / Region: Tor (built-in) runs the bundled `tor` on random local ports
+  (it exits with the browser); Tor (local) uses a tor on 127.0.0.1:9050; Tor
+  Browser (local) uses 127.0.0.1:9150; "Edit servers..." adds your own
+  SOCKS5 `host:port` entries. Exit country, Reconnect (new circuit) and Relaunch
+  use tor's control port (cookie authentication for the built-in tor). For a tor
+  you run yourself the control port (9051 / 9151) needs no password for these.
+- The bundled tor is not in the repo. `tools\build-vpn.ps1 -Version x.y.z`
+  installs the Tor Expert Bundle into `<objdir>\dist\bin\dockdragon-vpn\`
+  (found next to firefox.exe, else `<profile>\dockdragon-vpn\tor\`, or set
+  the pref `dockdragon.vpn.torPath`). tor's data lives in
+  `<profile>\dockdragon-vpn\tor-data\`.
+- WebRTC can reveal your real address and cannot be sent through a proxy per
+  tab. Pref `dockdragon.vpn.disableWebRTC` (default false) turns WebRTC off
+  while the VPN is on (all tabs, not just routed ones).
+- Starts at browser start-up (one try/catch call in `DockdragonStartup`), so
+  routing is in place before the first page loads; tabs restored while Tor is
+  still connecting fail until it is connected.
+- Rebase notes: new files `Vpn.sys.mjs`, `tools\build-vpn.ps1`,
+  `packages/vpn/`; one line each in `Features.sys.mjs` and `src/moz.build`; one
+  try/catch call in `DockdragonStartup.sys.mjs`; `SiteListDialog.sys.mjs` got an
+  optional `options` argument (used for the servers list). No Mozilla file is
+  touched. Remove those hooks and the feature is gone.
+- Test without Firefox: `node packages/vpn/test.mjs`. Troubleshooting: VPN >
+  "VPN status..." shows the state, proxy, tor's last messages and counters.
+
+## Dock menu extras
+
+- Task Manager (above "Start with Windows"): opens Firefox's own task manager
+  (`about:processes`) in a tab, or switches to it if it is already open.
+- Do Not Disturb (above "Show Unread Badges"): asks for a number of minutes
+  with Apply / Apply until I turn off / Cancel, then holds back notifications
+  for the whole browser (tabs and dock apps). A tick shows while it is on (with
+  the end time when it is timed); clicking it turns it off. All code is in
+  `DoNotDisturb.sys.mjs`; the hook is the item (and its tick lines) in
+  `Dock.sys.mjs`. It uses Firefox's alerts-service switches
+  (`nsIAlertsDoNotDisturb`: `manualDoNotDisturb`, `suppressForScreenSharing`),
+  so no site permission is touched and push subscriptions keep working. If
+  neither switch exists in the build it says so and stays off. State: pref
+  `dockdragon.dnd.until` (`0` off, `-1` until turned off, else the end time).
+- Menu icons of Power Sleep, Ad Blocker and VPN take their colour from a real
+  menu item (like the dock's own icons), not from the popup element, so they
+  match the text in every theme.
+
+## Defaults
+
+Dock: tiny, on the right (applied once to existing profiles too: settings
+version 3). Power Sleep: all tabs at 20 minutes, and "Allow power sleeping for dock apps" on with the global dock timer off (each dock app uses its own minutes; a new dock app starts at 0 = never sleeps until you set minutes). Ad blocker: on for all tabs and dock
+apps. VPN: off.
+
+## Dock list: scroll buttons, reorder, files
+
+All in `DockList.sys.mjs`; Dock.sys.mjs only calls `DockList.attach(...)` once
+(try/catch) and passes `reorder(ids)` and `openApp(id)`.
+
+- Small up / down buttons appear at the two ends of the apps area when there
+  are more apps than fit. Click to scroll a little, hold to keep scrolling;
+  the mouse wheel works too. A file held over a button scrolls as well.
+- Press an app and drag it up or down to move it (Esc cancels). It is a
+  pointer-based drag, not the browser's drag and drop, because Firefox cannot
+  drag a `<button>`. Hidden apps keep their places (`Store.reorder`).
+- Hold a file (dragged in from Windows) over an app for about 0.7 s and the
+  dock goes to that app, so you can drop the file in its page.
+- The list gets its own scroll area (`#dd-scrollwrap`) created by the module;
+  `Style.sys.mjs` is untouched.
+
+## Manage Dock Data (Import data, Export data, Reset dock settings)
+
+Dock options menu, submenu "Manage Dock Data". Code: `SettingsTransfer.sys.mjs`
+(plus `Store.reorder` / `Store.replaceAll`). One JSON file holds the dock
+settings, every dock app (name, address, icon, Power Sleep minutes, CSS / JS /
+unread injections, session option, shown / hidden, enabled / disabled, order),
+every `dockdragon.*` pref (Power Sleep, ad blocker, VPN and the others: lists,
+timers, ticked boxes), "Start with Windows", and the ad blocker's custom rules
+file and the site rules file. Not included: logins, cookies and site data of
+the apps (imported apps start signed out), the ad blocker's downloaded lists,
+and the temporary Do Not Disturb time.
+
+Import asks first, then replaces everything. An app that is in both keeps its
+logins; apps not in the file are removed with theirs. Every value is checked:
+addresses must be http(s), icons must be `data:image/`, prefs must start with
+`dockdragon.`. Custom ad blocker rules are read at the ad blocker's next
+rebuild. Test without Firefox: `node packages/transfer-test.mjs`.
+
+Reset dock settings (after a question) puts back the defaults of: dock position,
+size, icon size, auto hide, unread badges and toolbar in dock apps; and the
+Power Sleep, ad blocker and VPN options (modes, timers, other options). Kept:
+dock apps and their data, the specific / exception lists, the VPN servers and
+the ad blocker's filter lists (and its counters). Defaults: dock tiny on the
+right, icon size small, unread badges shown, toolbar hidden in dock apps.
+
 ## Features registry
 
-`Features.sys.mjs` lists the optional features (Power Sleep, ad blocker, dock
-status badges). `Dock.sys.mjs` has two hooks into it (`Features.addMenus`,
+`Features.sys.mjs` lists the optional features (Power Sleep, ad blocker, VPN,
+dock status badges). `Dock.sys.mjs` has two hooks into it (`Features.addMenus`,
 `Features.attach`); each feature loads on its own inside try/catch.
+
+## Dockdragon Hub (built-in)
+
+Build the engine with `powershell -ExecutionPolicy Bypass -File tools\build-mailcore.ps1`, then `tools\sync.ps1` and `./mach build`. Tick it under Dockdragon Options > Built-in Dock Apps. Mail data is in `<profile>\dockdragon-hub`.

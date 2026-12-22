@@ -15,8 +15,10 @@
 //          a submenu for the dock options menu
 
 const FEATURES = [
+  { name: "DockdragonHub", file: "DockdragonHub", menu: true },
   { name: "PowerSleep", file: "PowerSleep", menu: true },
   { name: "AdBlock", file: "AdBlock", menu: true },
+  { name: "Vpn", file: "Vpn", menu: true },
   { name: "DockStatus", file: "DockStatus", attach: true },
 ];
 

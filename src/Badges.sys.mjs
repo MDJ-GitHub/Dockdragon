@@ -16,6 +16,7 @@ const MAX_LOADING_MS = 30000;
 const tracked = new Map(); // appId -> { app, tab, timer, seconds }
 const counts = new Map(); // appId -> unread number (only when above 0)
 const listeners = new Set();
+const external = new Set(); // ids whose count comes from outside the page
 const loading = new Map(); // appId -> timer that clears the spinner
 let initPromise = null;
 
@@ -106,7 +107,7 @@ function startPolling(appId, rec, seconds) {
 
 async function evaluate(appId) {
   const rec = tracked.get(appId);
-  if (!rec || !rec.tab.isConnected) {
+  if (!rec || !rec.tab.isConnected || external.has(appId)) {
     return;
   }
   // The app's own Unread Injection wins over the site rules.
@@ -201,6 +202,16 @@ export const Badges = {
     return () => listeners.delete(fn);
   },
 
+  // A count that does not depend on the page (null hands it back).
+  setExternal(appId, value) {
+    if (value === null) {
+      external.delete(appId);
+    } else {
+      external.add(appId);
+    }
+    setCount(appId, value);
+  },
+
   // Called when an app's tab is created.
   track(app, tab) {
     this.untrack(app.id);
@@ -217,7 +228,9 @@ export const Badges = {
     stopPolling(rec);
     tracked.delete(appId);
     this.setLoading(appId, false);
-    setCount(appId, 0);
+    if (!external.has(appId)) {
+      setCount(appId, 0);
+    }
   },
 
   // Called when the page title (or the page itself) changed.

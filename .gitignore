@@ -5,3 +5,6 @@ node_modules/
 packages/*/target/
 packages/adblock/resources/ubo/
 packages/adblock/resources/assemble/target/
+packages/vpn/download/
+
+/packages/mailcore/target/

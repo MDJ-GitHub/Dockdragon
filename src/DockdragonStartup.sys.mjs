@@ -29,10 +29,25 @@ export class DockdragonStartup {
         } catch (e) {
           console.warn("[Dockdragon] fingerprint shield unavailable", e);
         }
+        try {
+          // Its own file: the VPN must be in place before the first page loads.
+          ChromeUtils.importESModule(
+            "resource:///modules/dockdragon/Vpn.sys.mjs"
+          ).Vpn.init();
+        } catch (e) {
+          console.warn("[Dockdragon] VPN unavailable", e);
+        }
         Services.obs.addObserver(this, "browser-delayed-startup-finished");
         break;
       case "browser-delayed-startup-finished":
         lazy.Dock.attach(subject);
+        try {
+          ChromeUtils.importESModule(
+            "resource:///modules/dockdragon/DockdragonHub.sys.mjs"
+          ).DockdragonHub.init();
+        } catch (e) {
+          console.warn("[Dockdragon] Hub unavailable", e);
+        }
         break;
     }
   }

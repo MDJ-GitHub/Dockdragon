@@ -6,10 +6,10 @@ const FILE_NAME = "dockdragon.json";
 // Session ids for dock apps start far above the ids Firefox hands out to
 // its own containers.
 const FIRST_SESSION_ID = 1000000;
-const SETTINGS_VERSION = 2; // bump to reset the size defaults once
+const SETTINGS_VERSION = 3; // bump to apply new defaults once (v2: sizes, v3: tiny dock on the right)
 const DEFAULT_SETTINGS = {
-  dockSize: "small", // tiny | small | medium | large | xlarge | huge
-  dockPosition: "left", // left | right
+  dockSize: "tiny", // tiny | small | medium | large | xlarge | huge
+  dockPosition: "right", // left | right
   iconSize: "small", // tiny | small | medium | large | xlarge | huge
   showToolbarInApps: false, // keep Firefox's toolbar visible inside dock apps
   autoHide: false, // slide the dock away a few seconds after the mouse leaves
@@ -55,10 +55,16 @@ async function load() {
         }
       }
     }
-    if ((saved?.settingsVersion || 1) < SETTINGS_VERSION) {
-      // New defaults for the sizes (applied once).
-      state.settings.dockSize = DEFAULT_SETTINGS.dockSize;
+    const savedVersion = saved?.settingsVersion || 1;
+    if (savedVersion < 2) {
+      // New default for the icon size (applied once).
       state.settings.iconSize = DEFAULT_SETTINGS.iconSize;
+      needsSave = true;
+    }
+    if (savedVersion < 3) {
+      // New defaults for the dock size and position (applied once).
+      state.settings.dockSize = DEFAULT_SETTINGS.dockSize;
+      state.settings.dockPosition = DEFAULT_SETTINGS.dockPosition;
       needsSave = true;
     }
     if (Number.isInteger(saved?.nextContainerId)) {
@@ -189,6 +195,21 @@ export const Store = {
     return app;
   },
 
+  // An app shipped with Dockdragon: fixed id, default session, fixed icon.
+  async addBuiltin({ id, name, url, sleepMinutes, icon }) {
+    await this.init();
+    if (state.apps.some(a => a.id === id)) {
+      return;
+    }
+    state.apps.push({
+      id, name, url, sleepMinutes, icon,
+      iconMode: "manual", useDefaultSession: true, userContextId: 0,
+      css: "", js: "", unreadJs: "", hidden: false, disabled: false,
+    });
+    await save();
+    notify();
+  },
+
   // fields: same as add(); iconMode / iconData are applied when present.
   async update(id, fields) {
     await this.init();
@@ -251,6 +272,55 @@ export const Store = {
     app.userContextId = userContextId;
     await save();
     notify();
+  },
+
+  // Puts the apps that are shown in the given order. Hidden apps keep their
+  // own places in the list.
+  async reorder(visibleIds) {
+    await this.init();
+    const byId = new Map(state.apps.map(a => [a.id, a]));
+    const ids = visibleIds.filter(id => byId.has(id));
+    const slots = [];
+    state.apps.forEach((app, index) => {
+      if (ids.includes(app.id)) {
+        slots.push(index);
+      }
+    });
+    if (ids.length !== slots.length) {
+      return;
+    }
+    const before = state.apps.map(a => a.id).join();
+    ids.forEach((id, k) => {
+      state.apps[slots[k]] = byId.get(id);
+    });
+    if (state.apps.map(a => a.id).join() === before) {
+      return;
+    }
+    await save();
+    notify();
+  },
+
+  // Import: replaces the settings and the whole list of apps (already checked
+  // by SettingsTransfer). An app that is also in the old list keeps its
+  // isolated session (logins); the others get a new one when they start.
+  // Returns the apps that are no longer in the list.
+  async replaceAll({ settings, apps }) {
+    await this.init();
+    const old = new Map(state.apps.map(a => [a.id, a]));
+    const next = apps.map(app => ({
+      ...app,
+      userContextId: app.useDefaultSession ? 0 : old.get(app.id)?.userContextId || 0,
+    }));
+    const dropped = state.apps.filter(a => !next.some(n => n.id === a.id));
+    for (const key of Object.keys(DEFAULT_SETTINGS)) {
+      if (typeof settings?.[key] === typeof DEFAULT_SETTINGS[key]) {
+        state.settings[key] = settings[key];
+      }
+    }
+    state.apps = next;
+    await save();
+    notify();
+    return dropped;
   },
 
   async remove(id) {

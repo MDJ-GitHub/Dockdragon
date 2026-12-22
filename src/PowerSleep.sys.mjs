@@ -40,9 +40,9 @@ const HTML_NS = "http://www.w3.org/1999/xhtml";
 
 const DEFAULTS = {
   tabsMode: "all", // regular tabs: "all" inactive tabs | "list" only | "off"
-  tabsMinutes: 10, // inactivity time for regular tabs
+  tabsMinutes: 20, // inactivity time for regular tabs
   dockEnabled: true, // let dock apps sleep at all
-  dockGlobal: false, // true: every dock app uses dockMinutes
+  dockGlobal: false, // true: every dock app (with its own timer above 0) uses dockMinutes
   dockMinutes: 20, // the global timer for dock apps
   ignorePinned: false, // never sleep pinned (regular) tabs
   useExceptions: false, // never sleep sites in the exception list
@@ -404,16 +404,32 @@ const editSites = (...args) =>
 const MOON =
   "<path d='M12.8 9.6A5.6 5.6 0 1 1 6.4 3.2a4.6 4.6 0 0 0 6.4 6.4z' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/>";
 
-function paintMoon(win, node, popup) {
-  // Dark menus have light text: use that colour for the icon.
-  let color = "#000000";
-  const rgb = win
-    .getComputedStyle(popup)
-    .color.match(/[\d.]+/g)
-    ?.map(Number);
-  if (rgb && 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 128) {
-    color = "#ffffff";
+// True when the menu's text is light (a dark menu). Reads the colour of a real
+// menu item, the same way the dock's own icons do: the popup element itself
+// can have a different colour than its labels in some themes, which used to
+// paint these icons black on a white-text menu.
+function menuTextIsLight(win, popup) {
+  const sample = popup.querySelector("menuitem:not([disabled]), menu:not([disabled])");
+  for (const node of [sample, popup]) {
+    if (!node) {
+      continue;
+    }
+    const css = win.getComputedStyle(node).color;
+    const n = String(css).match(/[\d.]+/g)?.map(Number);
+    if (!n || n.length < 3) {
+      continue;
+    }
+    const k = /^color\(/.test(css) ? 255 : 1; // color(srgb 1 1 1) is 0 to 1
+    if (n.length > 3 && n[3] < 0.5) {
+      continue; // transparent: not the text colour
+    }
+    return 0.299 * n[0] * k + 0.587 * n[1] * k + 0.114 * n[2] * k > 128;
   }
+  return true;
+}
+
+function paintMoon(win, node, popup) {
+  const color = menuTextIsLight(win, popup) ? "#ffffff" : "#000000";
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' color='${color}'>${MOON}</svg>`;
   const uri = "data:image/svg+xml," + encodeURIComponent(svg);
   if (node.getAttribute("image") !== uri) {
@@ -554,7 +570,7 @@ export const PowerSleep = {
       prefs.setList(listKey, list);
     };
     const specificToggle = plain("", siteToggle("specificList"));
-    plain("Edit specific list…", async () => {
+    plain("Edit specific list", async () => {
       const list = await editSites(
         win,
         "Power Sleep Specific List",
@@ -568,7 +584,7 @@ export const PowerSleep = {
     sub.append(xul("menuseparator"));
 
     const exceptionToggle = plain("", siteToggle("exceptionList"));
-    plain("Edit exception list…", async () => {
+    plain("Edit exception list", async () => {
       const list = await editSites(
         win,
         "Power Sleep Exception List",
@@ -595,11 +611,11 @@ export const PowerSleep = {
       sleepDockNow.toggleAttribute("disabled", !prefs.get("dockEnabled"));
       tabsTimeout.setAttribute(
         "label",
-        `Change tabs inactivity timeout (${prefs.get("tabsMinutes")} min)…`
+        `Change tabs inactivity timeout (${prefs.get("tabsMinutes")} min)`
       );
       dockTimeout.setAttribute(
         "label",
-        `Change global dock apps timeout (${prefs.get("dockMinutes")} min)…`
+        `Change global dock apps timeout (${prefs.get("dockMinutes")} min)`
       );
       const site = currentSite(win);
       for (const [item, key, name] of [

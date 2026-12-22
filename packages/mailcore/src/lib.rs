@@ -1,0 +1,24 @@
+//! mailcore: engine core behind chrome://emailclient.
+pub mod cache;
+pub mod caldate;
+pub mod calendar;
+pub mod calsync;
+pub mod files;
+pub mod flow;
+pub mod folders;
+pub mod holidays;
+pub mod html_mail;
+pub mod http;
+pub mod imap_client;
+pub mod lockx;
+pub mod mail_sync;
+pub mod oauth;
+pub mod pop3_client;
+pub mod pop3_sync;
+pub mod provider;
+pub mod rss;
+pub mod rpc;
+pub mod rsssync;
+pub mod secret;
+pub mod smtp;
+pub mod store;

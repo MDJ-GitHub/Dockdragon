@@ -1,0 +1,36 @@
+[package]
+name = "mailcore"
+version = "0.1.0"
+edition = "2021"
+description = "Mail engine core for chrome://emailclient (OAuth2 + IMAP, provider presets, folder mapping)"
+
+[dependencies]
+imap = "2.4"
+native-tls = "0.2"
+sha2 = "0.10"
+base64 = "0.22"
+rand = "0.8"
+url = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny_http = "0.12"
+rusqlite = { version = "0.32", features = ["bundled"] }
+mailparse = "0.15"
+ammonia = "4"
+lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "native-tls", "builder"] }
+roxmltree = "0.20"
+ureq = { version = "2", default-features = false, features = ["native-tls"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_System_Threading"] }
+
+[[bin]]
+name = "mailcore"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+# panic stays "unwind": main.rs catches a failing command and answers with an error

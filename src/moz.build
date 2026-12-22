@@ -18,15 +18,21 @@ EXTRA_JS_MODULES.dockdragon += [
     "DockdragonBadgeChild.sys.mjs",
     "DockdragonBadgeParent.sys.mjs",
     "DockdragonCommandLine.sys.mjs",
+    "DockdragonHub.sys.mjs",
+    "DockdragonHubChild.sys.mjs",
+    "DockdragonHubParent.sys.mjs",
     "DockdragonShieldChild.sys.mjs",
     "DockdragonStartup.sys.mjs",
+    "DockList.sys.mjs",
     "DockStatus.sys.mjs",
+    "DoNotDisturb.sys.mjs",
     "Features.sys.mjs",
     "FingerprintShield.sys.mjs",
     "IconFinder.sys.mjs",
     "PinDialog.sys.mjs",
     "PowerSleep.sys.mjs",
     "PrivacyDefaults.sys.mjs",
+    "SettingsTransfer.sys.mjs",
     "SiteListDialog.sys.mjs",
     "SiteRules.sys.mjs",
     "Store.sys.mjs",
@@ -36,7 +42,10 @@ EXTRA_JS_MODULES.dockdragon += [
     "TrayNative.sys.mjs",
     "TrayText.sys.mjs",
     "TrayWorker.js",
+    "Vpn.sys.mjs",
 ]
+
+JAR_MANIFESTS += ["jar.mn"]
 
 XPCOM_MANIFESTS += [
     "components.conf",

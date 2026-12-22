@@ -1,0 +1,856 @@
+:root{--gap:14px;--blur:5px;--bg:#f6f8fd;--sf:#fff;--tx:#1f1f1f;--mu:#5f6368;--bd:#e0e3e8;--hv:#eef1f6;--ac:#0b57d0;--acb:#d3e3fd;--ur:#fff;--rd:#f2f6fc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111318;--sf:#1b1e25;--tx:#e3e3e3;--mu:#9aa0a6;--bd:#2d3139;--hv:#272b33;--ac:#a8c7fa;--acb:#2b4678;--ur:#1b1e25;--rd:#16191f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111318;--sf:#1b1e25;--tx:#e3e3e3;--mu:#9aa0a6;--bd:#2d3139;--hv:#272b33;--ac:#a8c7fa;--acb:#2b4678;--ur:#1b1e25;--rd:#16191f}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.4 "Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:999px;padding:6px 12px}
+button:hover{background:var(--hv)}
+.row{display:flex;align-items:center;gap:8px;padding:8px 14px;flex-wrap:wrap}
+.filters{justify-content:space-between;border-bottom:1px solid var(--bd)}
+.fl,.ac{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.fl button.on{background:var(--acb);color:var(--ac);font-weight:600}
+.fl .n{font-size:11px;margin-left:4px;opacity:.8}
+.ac{--cs:34px;--cb:3px;--ol:color-mix(in srgb,var(--tx) 40%,var(--bg));box-sizing:border-box;display:flex;align-items:center;gap:2px;flex-wrap:nowrap;height:calc(var(--cs) + 4px);padding:0 0 0 4px;background:var(--sf);border:2px solid var(--ol);border-radius:999px}
+/* more than 7 accounts: only 7 show, the rest scroll sideways (no scroll bar) with small arrow buttons */
+.acs{display:flex;align-items:center;gap:2px;flex-wrap:nowrap}
+.ac.many .acs{box-sizing:border-box;max-width:calc(7*var(--cs) + 24px);padding:8px 6px;margin:-8px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
+.ac.many .acs::-webkit-scrollbar{display:none}
+.asc{display:none;flex:none;width:18px;height:26px;min-width:0;padding:0;border:0;border-radius:50%;background:none;color:var(--tx);font-size:20px;line-height:1;cursor:pointer;place-items:center}
+.ac.many .asc{display:grid}.asc:hover:not(:disabled){background:var(--hv)}.asc:disabled{opacity:.28;cursor:default}
+.acc{width:var(--cs);height:var(--cs);flex:none;padding:0;border-radius:50%;color:var(--tx);font-weight:700;font-size:14px;line-height:1;position:relative;display:grid;place-items:center;cursor:grab;background:var(--sf);border:var(--cb) solid var(--pc,var(--mu))}
+.acc:active{cursor:grabbing}.acc.drg{opacity:.35}
+.acc.has{font-size:18px}
+.acc:not(.all):not(.add):not(.on):hover{background:color-mix(in srgb,var(--pc) 24%,var(--sf))}
+/* selected = full colour */
+.acc.on:not(.all){background:var(--pc);color:var(--pt,#fff)}
+.acc.on img:not(.pl){width:78%;height:78%}
+.acc img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none}
+.acc img.pl{width:70%;height:70%;border-radius:0;object-fit:contain}
+.acc.add{background:none;border:2px dashed var(--mu);color:var(--mu);cursor:pointer;font-size:18px;font-weight:400}
+.acc.all{margin-left:6px;background:var(--sf);color:var(--tx);border:6px solid var(--mu);cursor:pointer;font-size:11px}
+.acc.all:not(.on){border-width:2px}
+.acc.all.on{background:var(--mu);color:var(--sf)}
+.acc b{position:absolute;top:-6px;right:-5px;z-index:2;pointer-events:none;background:var(--ac);color:var(--bg);font-size:9px;line-height:14px;border-radius:9px;padding:0 4px;min-width:14px}
+.bar{gap:8px;flex-wrap:nowrap;padding:var(--gap) 14px 0;position:relative;z-index:10}
+.search{flex:1;min-width:80px;display:flex;align-items:center;background:var(--sf);border:2px solid color-mix(in srgb,var(--tx) 40%,var(--bg));border-radius:999px;padding:0 5px 0 11px;gap:4px;flex-wrap:nowrap}
+.search:focus-within{border-color:var(--ac)}
+.search input{flex:1;min-width:40px;border:0;outline:0;background:none;color:inherit;font:inherit;font-size:13px;line-height:1.2;padding:6px 0}
+.acts{display:flex;gap:2px;align-items:center;flex-wrap:nowrap;flex:none}
+@keyframes in{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.acts button,#sb{font-size:13px;padding:5px 10px;white-space:nowrap}.lb{display:inline}@media (max-width:820px){.lb{display:none}}
+.sep{width:1px;height:20px;background:var(--bd);margin:0 4px}
+.opts{display:flex;gap:2px;background:var(--sf);border:1px solid var(--bd);border-radius:999px;padding:2px}
+.opts button.on{background:var(--acb);color:var(--ac)}
+.main{flex:1;min-height:0;display:grid;gap:0;padding:var(--gap)}
+.main.side{grid-template-columns:var(--lw,40%) var(--gap) minmax(0,1fr)}
+.main.stack{grid-template-rows:var(--lh,42%) var(--gap) minmax(0,1fr)}
+.pane{background:var(--sf);border-radius:14px;overflow:auto;border:1px solid var(--bd)}
+.m{position:relative;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;padding:7px 12px 7px 18px;border-bottom:1px solid var(--bd);cursor:pointer;background:var(--rd);line-height:1.25}
+.m.u{background:var(--ur);font-weight:700}
+.m:hover{box-shadow:inset 0 0 0 1px var(--bd);background:var(--hv)}
+.m.sel{background:var(--acb)}
+.m .d{width:9px;height:9px;border-radius:50%}
+.m .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m .sn{color:var(--mu);font-weight:400}
+.m .t{font-size:12px;color:var(--mu);font-weight:400}
+.m .f{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.m.u .f,.m.u .s{color:var(--ac)}.m .s{grid-column:1/-1;font-size:13px}
+.rd{padding:22px 26px}.rd h2{margin:0 0 6px;font-weight:500;font-size:20px}
+.meta{color:var(--mu);margin-bottom:16px;display:flex;gap:8px;align-items:center}
+.tag{color:#fff;border-radius:9px;padding:0 8px;font-size:11px}
+.empty{color:var(--mu);display:grid;place-items:center;height:100%;padding:30px;text-align:center}
+.rb{margin-top:18px;border:1px solid var(--bd);border-radius:12px;padding:10px}
+.rb textarea{width:100%;min-height:80px;border:0;outline:0;background:none;color:inherit;font:inherit;resize:vertical}
+.snd{background:var(--ac);color:var(--bg)}
+.set{position:relative;flex:none}.menu{display:none;position:absolute;right:0;top:110%;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:8px;min-width:220px;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.25)}.menu.show{display:block}.menu h4{margin:6px 8px 2px;font-size:11px;color:var(--mu);text-transform:uppercase}.menu button{display:block;width:100%;text-align:left;border-radius:8px}.menu button.on{background:var(--acb);color:var(--ac)}
+.menu{max-height:80vh;overflow:auto}.menu .chips{display:flex;gap:4px;padding:2px 4px}.menu .chips button{flex:1;width:auto;text-align:center;padding:5px 6px}.menu .chips.cats{flex-wrap:wrap}.menu .chips.cats button{flex:1 1 auto;white-space:nowrap}.menu .sw{display:flex;gap:8px;padding:4px 8px 6px;flex-wrap:wrap}.menu .sw button{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid transparent}.menu .sw button.on{border-color:var(--tx)}
+.dv{position:relative;cursor:col-resize;touch-action:none}.dv::after{content:"";position:absolute;inset:0;margin:auto;border-radius:2px;background:var(--bd);width:3px;height:44px}.stack .dv{cursor:row-resize}.stack .dv::after{width:44px;height:3px}.dv:hover::after,.dv.drag::after{background:var(--ac)}
+.pane.two{display:flex;flex-direction:column;overflow:hidden;gap:var(--gap);background:none;border:0;border-radius:0}.sec{display:flex;flex-direction:column;min-height:0;flex:1 1 0;background:var(--sf);border:1px solid var(--bd);border-radius:14px;overflow:hidden}.sec.un{flex:0 1 auto;max-height:55%}.sh{flex:none;padding:4px 12px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);background:var(--sf);border-bottom:1px solid var(--bd)}.sec.un .sh{color:var(--ac)}.sc{flex:1;min-height:0;overflow:auto}
+.wr{display:flex;align-items:center;gap:6px;font-weight:600;padding:6px 12px;margin-right:4px;box-shadow:inset 0 0 0 1px var(--tx)}
+.cp{display:none;position:fixed;right:18px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(530px,calc(100vw - 36px));background:var(--sf);border:1px solid var(--bd);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:20;flex-direction:column}.cp.show{display:flex}.ch{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 14px;border-bottom:1px solid var(--bd)}.cp select,.cp input,.cp textarea{border:0;border-bottom:1px solid var(--bd);background:var(--sf);color:inherit;font:inherit;padding:8px 14px;outline:0;border-radius:0}.cp textarea{min-height:160px;resize:vertical;border:0}.cbt{display:flex;gap:6px;padding:8px 12px}
+#bgl{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;filter:blur(22px) saturate(1.1);transform:scale(1.15);pointer-events:none}
+#bgl.pic{filter:none;transform:none;animation:bgin .25s ease}
+@keyframes bgin{from{opacity:0}to{opacity:1}}
+body.bgon .pane,body.bgon .sec{background:color-mix(in srgb,var(--sft) 63%,transparent);backdrop-filter:blur(var(--blur))}
+body.bgon .pane.two{background:none;backdrop-filter:none}
+body.bgon .row{background:none;backdrop-filter:none}
+/* the two top rows and the calendar card: flat (no gloss), 55% see-through */
+body.bgon .row.filters,body.bgon .row.bar{background:color-mix(in srgb,var(--sft) 59%,transparent);backdrop-filter:none;border-bottom-color:transparent}
+body.bgon .search,body.bgon .ac{background:transparent;backdrop-filter:none}
+body.bgon #read.cal{background:color-mix(in srgb,var(--sft) 59%,transparent);backdrop-filter:none}
+body.bgon .sh{background:transparent}body.bgon .m{background:transparent}body.bgon .m.u{background:color-mix(in srgb,var(--ur) 55%,transparent)}body.bgon .m:hover{background:var(--hv)}body.bgon .m.sel{background:var(--acb)}
+
+.rd.html{display:flex;flex-direction:column;height:100%;padding-bottom:12px}
+.rd.html iframe{flex:1;min-height:240px;width:100%;border:0;border-radius:8px;background:#fff}
+.imgbar{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:6px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--rd);font-size:13px;color:var(--mu)}
+.imgbar button{background:var(--acb);color:var(--ac);padding:3px 12px}
+
+.atts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.atts button{border:1px solid var(--bd);background:var(--rd);padding:4px 12px;font-size:13px}
+.atts button span{color:var(--mu);margin-left:4px;font-size:12px}
+.cfiles{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px 0}.cfiles:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:999px;padding:2px 4px 2px 12px;font-size:12px}
+.chip small{color:var(--mu)}.chip button{padding:0 8px;font-size:12px}
+
+/* ---- image loading spinner ---- */
+.imgbar:has(.spin){justify-content:center;padding:10px 12px}
+.spin{--s:26px;width:var(--s);height:var(--s);position:relative;flex:none;display:inline-block}
+.spin::before,.spin::after{content:"";position:absolute;border-radius:50%}
+.spin::before{inset:0;background:conic-gradient(from 0deg,#0000 0 8%,var(--ac) 100%);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px));animation:spin .85s linear infinite}
+.spin::after{inset:7px;background:conic-gradient(from 0deg,#0000 0 30%,var(--mu) 100%);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,#0000 calc(100% - 2.5px),#000 calc(100% - 2px));animation:spin 1.3s linear infinite reverse;opacity:.8}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.spin::before{animation-duration:2.4s}.spin::after{animation-duration:3.6s}}
+
+
+/* ---- slimmer top row ---- */
+.filters{padding-top:6px;padding-bottom:6px}
+
+/* ---- provider logo (menu, account chip) ---- */
+.pi{width:18px;height:18px;flex:none;vertical-align:-4px;margin-right:8px}
+
+/* ---- profile pop-up ---- */
+.pp{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);place-items:center}.pp.show{display:grid}
+.pc{background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:16px;padding:18px 20px;width:min(800px,calc(100vw - 28px));max-height:calc(100vh - 28px);overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.ph h3{margin:0;font-size:15px;font-weight:600}
+.px{padding:4px 10px;font-size:14px;color:var(--mu)}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fld>span{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
+/* row 1: picture | name | account | logo-letter-emoji-image */
+.p1{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.p1 .pname{flex:1 1 150px}.p1 .pmail{flex:1.3 1 200px}.p1 .pmode{flex:none}
+.acc.pav{--cs:64px;--cb:5px;font-size:26px;cursor:pointer;flex:none}.acc.pav.has{font-size:30px}.acc.pav:hover{filter:brightness(1.08)}
+.pc #pn{height:42px;padding:0 14px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:inherit;font:inherit;outline:0}
+.pc #pn:focus{border-color:var(--ac)}
+.pacc{display:flex;align-items:center;height:42px;padding:0 12px;border-radius:10px;min-width:0;background:color-mix(in srgb,var(--pc) 14%,transparent);border:1px solid color-mix(in srgb,var(--pc) 35%,transparent)}
+.pacc b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .seg{display:inline-flex;gap:2px;height:42px;align-items:center;background:var(--bg);border:1px solid var(--bd);border-radius:999px;padding:3px}
+.pc .seg button{padding:7px 14px}.pc .seg button.on{background:var(--acb);color:var(--ac);font-weight:600}
+/* row 2: colours | emoji or picture */
+.p2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start}
+.sw3{display:grid;grid-template-columns:repeat(12,22px);gap:4px}
+.pc #psw button,.pc .cu{width:22px;height:22px;padding:0;border-radius:50%;border:2px solid transparent;display:block;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)}
+.pc #psw button.on{border-color:var(--tx);box-shadow:inset 0 0 0 2px var(--sf)}
+.pc .cu{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}
+.pc .cu input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#pem{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:2px;height:158px;overflow-y:auto;padding:0 4px 4px 0;scrollbar-width:thin}
+#pem button{height:34px;padding:0;font-size:19px;border-radius:8px}#pem button.on{background:var(--acb);outline:1.5px solid var(--ac)}
+#pem .eh{grid-column:1/-1;position:sticky;top:0;z-index:1;background:var(--sf);padding:4px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
+#pim{display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:158px;border:1.5px dashed var(--bd);border-radius:12px;text-align:center}
+#pim.over{border-color:var(--ac);background:var(--acb)}#pimn{font-size:12px;color:var(--mu)}
+.pc button:focus-visible,.pc input:focus-visible,.pc .cu:focus-within{outline:2px solid var(--ac);outline-offset:2px}
+.pc .pb{display:flex;align-items:center;gap:6px;margin-top:20px}.pc .pb .sp{flex:1}.pc .pb button{padding:9px 20px}
+.pc .lnk{color:var(--mu);font-size:13px;padding:6px 10px}.pc .lnk:hover{color:var(--tx)}
+@media (max-width:700px){.p2{grid-template-columns:1fr}.sw3{grid-template-columns:repeat(auto-fill,22px)}}
+
+#bgnew.busy{opacity:.6;pointer-events:none}#bgnew.busy::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;border:2px solid var(--ac);border-top-color:transparent;animation:spin .8s linear infinite;vertical-align:-1px}
+
+/* ---- account slit on the left edge of a mail row ---- */
+.m::before{content:"";position:absolute;left:0;top:0;bottom:-1px;width:4px;border-radius:0;background:var(--pc,var(--mu));transition:width .12s}
+.m:hover::before,.m.sel::before{width:7px}
+
+/* ---- the others dim while one account is selected ---- */
+.ac.one .acc:not(.on):not(.add):not(.all){opacity:.45}.ac.one .acc:not(.on):hover{opacity:1}
+
+#read:has(>.empty){background:transparent;backdrop-filter:none;border-color:color-mix(in srgb,var(--bd) 55%,transparent)}
+
+/* ---- drafts card ---- */
+.sec.dr{flex:0 1 auto;max-height:42%}.sec.dr .sh{color:#e8710a}
+.m.dr .f::before{content:"Draft";margin-right:6px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#e8710a}
+.empty.sm{height:auto;padding:12px;font-size:12px}
+body.bgon #read>.empty{color:var(--tx);text-shadow:0 1px 6px rgba(0,0,0,.55)}
+
+/* ---- calendar (shown in the reading pane while no mail is open) ---- */
+.cv{padding:16px 18px 20px;display:flex;flex-direction:column;gap:12px}
+.cvh{display:flex;align-items:center;gap:4px}.cvh b{font-size:16px;font-weight:600;margin:0 8px;min-width:120px}.cvh .sp{flex:1}.cvh button{padding:5px 10px}.cvh .nav{font-size:18px;line-height:1;padding:3px 11px}
+.cvg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.cvg .wd{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);text-align:center;padding:2px 0}
+.cd{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:46px;padding:5px 2px 4px;border-radius:10px;border:1px solid transparent}
+.cd .n{font-size:13px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%}
+.cd.out{color:var(--mu);opacity:.55}.cd.today .n{background:var(--ac);color:var(--bg);font-weight:700}.cd.sel{background:var(--acb);border-color:var(--ac)}
+.cd .dots{display:flex;gap:2px;align-items:center;height:7px}.cd .dots i{width:6px;height:6px;border-radius:50%;display:block}.cd .dots small{font-size:9px;color:var(--mu);line-height:1;margin-left:1px}
+.cvl{display:flex;flex-wrap:wrap;gap:6px}
+.lg{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);padding:3px 10px 3px 8px;font-size:12px;background:var(--rd)}
+.lg i{width:10px;height:10px;border-radius:50%;flex:none}.lg.off{opacity:.5}.lg.off i{background:transparent!important;box-shadow:inset 0 0 0 2px var(--mu)}.lg.warn{border-color:#e8710a}.lg.na{cursor:default}
+.cvu .uh{display:flex;align-items:center;gap:6px;margin-top:4px}.cvu .uh b{flex:1;font-size:14px;font-weight:600}.cvu .lnk{color:var(--mu);font-size:12px;padding:3px 8px}.cvu .lnk:hover{color:var(--tx)}
+.cvu .dh{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);margin:12px 0 4px}
+.cvu .ev{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;border-radius:10px;padding:6px 10px 6px 16px;background:var(--rd);border:1px solid var(--bd);margin-bottom:4px}
+.cvu .ev::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:10px 0 0 10px;background:var(--pc)}
+.cvu .ev:hover{background:var(--hv)}.cvu .ev.past{opacity:.55}
+.ev .tm{font-size:12px;color:var(--mu)}.ev .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev .tt small{color:var(--mu);margin-left:8px;font-size:12px}.ev .who{font-size:11px;color:var(--mu)}
+.ev .rs{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;line-height:1.5}
+.ev .rs.snz{background:color-mix(in srgb,#f59e0b 22%,var(--sf));color:color-mix(in srgb,#b45309 70%,var(--tx))}
+.ev .rs.done{background:color-mix(in srgb,#22c55e 22%,var(--sf));color:color-mix(in srgb,#15803d 70%,var(--tx))}
+/* event window */
+.evc{width:min(460px,calc(100vw - 28px))}
+.evf{display:flex;flex-direction:column;gap:12px}.evr{display:flex;gap:10px}.evr .fld{flex:1}
+.evf input:not([type=checkbox]),.evf select,.evf textarea{height:38px;padding:0 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:inherit;font:inherit;outline:0}
+.evf textarea{height:auto;padding:8px 12px;resize:vertical}.evf input:focus,.evf select:focus,.evf textarea:focus{border-color:var(--ac)}
+.evf input:disabled,.evf select:disabled,.evf textarea:disabled{opacity:.75}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px}
+.evro{display:none;margin:0 0 12px;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--rd);font-size:12px;color:var(--mu)}
+#evdel{color:#d93025}#evdel:hover{color:#d93025}
+/* reading pane slide */
+#read{position:relative}#read.sliding{overflow:hidden}.ghost{will-change:transform,opacity}
+/* account actions in the profile pop-up */
+.pc .pa{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--bd)}.pc .pa span{flex:1;font-size:12px;font-weight:600;color:var(--mu)}.pc .pa button{padding:6px 14px}.pc .pa .danger,.pc .pa .danger:hover{color:#d93025}
+
+/* ---- one top row: Write + filters, search, actions, settings, accounts (wraps on narrow windows) ---- */
+.filters{justify-content:flex-start;flex-wrap:wrap;gap:8px 10px}
+.filters>.fl{flex:0 1 auto}
+.filters>.search{flex:1 1 0;min-width:70px;max-width:320px}
+.filters>.ac{margin-left:auto}
+
+/* ---- RSS: feed panel on the far right (only in the RSS view) ---- */
+#feeds{display:none;flex-direction:column;overflow:hidden;min-width:0}
+.main.rss #feeds{display:flex}
+.main.side.rss{grid-template-columns:var(--lw,40%) var(--gap) minmax(0,1fr) var(--gap) 250px}
+.main.side.rss #feeds{grid-column:5}
+.main.stack.rss{grid-template-columns:minmax(0,1fr) 250px}
+.main.stack.rss #list{grid-column:1;grid-row:1}.main.stack.rss #dv{grid-column:1;grid-row:2}.main.stack.rss #read{grid-column:1;grid-row:3}
+.main.stack.rss #feeds{grid-column:2;grid-row:1/4;margin-left:var(--gap)}
+.fh{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 6px;color:var(--mu);font-size:12px}
+.fh b{font-weight:600;color:var(--tx)}
+.fh button{border:0;background:none;color:var(--mu);cursor:pointer;font-size:15px;border-radius:8px;padding:2px 6px}.fh button:hover{background:var(--hv);color:var(--tx)}
+.fls{flex:1;min-height:0;overflow:auto;padding:0 6px 6px}
+.fdw{display:flex;align-items:center;border-radius:10px}.fdw:hover{background:var(--hv)}
+.fd{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;border:0;background:none;color:var(--tx);cursor:pointer;padding:7px 10px;border-radius:10px;font:inherit;font-size:13px}
+.fd.on{background:var(--acb);color:var(--ac)}.fd .ft{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd .n{font-size:11px;opacity:.85;flex:none}
+.fx{border:0;background:none;color:var(--mu);cursor:pointer;font-size:12px;padding:6px 8px;border-radius:8px;opacity:0}.fdw:hover .fx,.fx:focus-visible{opacity:1}.fx:hover{color:#d93025}
+.fa{display:flex;gap:6px;padding:8px;border-top:1px solid var(--bd)}
+.fa input{flex:1;min-width:0;border:1px solid var(--bd);border-radius:10px;background:var(--rd);color:var(--tx);padding:7px 10px;font:inherit;font-size:13px}
+.fa button{flex:none}
+.rlink{margin:-6px 0 12px}
+
+/* ---- message actions live at the top of the reading card ---- */
+.mact{display:flex;flex-wrap:wrap;gap:4px;margin:-8px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--bd);flex:none}
+.mact button{font-size:13px;padding:5px 10px;white-space:nowrap}
+
+/* RSS pictures in the message list */
+.m.hasimg{grid-template-columns:auto 1fr 64px}
+.m.hasimg .s{grid-column:1/3}
+.m .th{grid-column:3;grid-row:1/3;width:64px;height:46px;object-fit:cover;border-radius:8px;background:var(--hv);align-self:center;justify-self:end;font-weight:400}
+
+/* ---- address book beside the compose window ---- */
+.ab{position:fixed;right:calc(26px + min(530px,calc(100vw - 36px)));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(300px,calc(100vw - 60px));height:min(420px,70vh);display:flex;flex-direction:column;overflow:hidden;background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:19;transform:translateX(calc(100% + 26px));opacity:0;visibility:hidden;pointer-events:none;transition:transform .22s ease,opacity .18s ease,visibility 0s .22s}
+.ab.show{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition:transform .22s ease,opacity .18s ease}
+.abt{display:flex;gap:4px;padding:8px 8px 6px}
+.abt button{flex:1;padding:6px 4px;font-size:12px;font-weight:600;border:0;border-radius:8px;background:none;color:var(--mu);cursor:pointer}
+.abt button:hover{background:var(--hv)}.abt button.on{background:var(--acb);color:var(--tx)}
+.ab>input{margin:0 8px 6px;padding:7px 12px;border:1px solid var(--bd);border-radius:999px;background:var(--sf);color:inherit;font:inherit;font-size:13px;outline:0}
+.abl{flex:1;overflow:auto;padding:0 6px 8px}
+.abr{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.abr:hover{background:var(--hv)}.abr.in{opacity:.5}
+.abs{flex:none;width:22px;height:22px;padding:0;border:0;background:none;color:var(--mu);cursor:pointer;font-size:16px;line-height:1}
+.abs:hover{color:#f5b400}.abs.on{color:#f5b400}
+.abx{min-width:0;display:flex;flex-direction:column}
+.abn{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aba{font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.abe{padding:22px 14px;text-align:center;color:var(--mu);font-size:13px}
+
+/* ---- deleting an occurrence or a whole repeating event ---- */
+.evdl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.evdl button{font-size:13px;padding:4px 10px}
+
+/* ---- stars: save the sender / write to an address inside a message ---- */
+.meta{flex-wrap:wrap}.meta .sa{color:var(--mu)}.meta .sw{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ssv{padding:0 4px;font-size:17px;line-height:1;border-radius:6px;color:var(--mu)}.ssv:hover,.ssv.on{color:#f5b400}
+.ecs{padding:0 3px;margin:0 1px;font-size:.95em;line-height:1;border-radius:6px;color:#f5b400;vertical-align:baseline}.ecs:hover{color:#c98a00;background:var(--hv)}
+/* the address book takes the compose window's height (set from the page); this is only the fallback */
+.ab{max-height:calc(100vh - 28px)}
+
+/* profile window: the three checkboxes on the left of the bottom row, Reset / Cancel / Save on the right */
+.pc .pb .pchk{display:flex;flex-direction:column;gap:6px;flex:0 1 auto;min-width:0;text-align:left}.pc .pb .pchk .chk{font-size:12px;margin:0}
+.pc .pb .pchk .chk input{flex:none}
+.pc .pb>button{flex:none}
+
+/* built-in notices (errors, "saved", ...): bottom centre, slide up when they appear and down when done */
+@property --ta{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes toastspin{to{--ta:360deg}}
+#toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;z-index:60;box-sizing:border-box;max-width:min(560px,calc(100vw - 36px));padding:11px 20px;background:var(--sf);color:var(--tx);border-radius:14px;box-shadow:0 -6px 34px rgba(0,0,0,.32);font-size:13px;line-height:1.4;text-align:center;word-break:break-word;white-space:pre-line;cursor:pointer;
+  transform:translate(-50%,calc(100% + 40px));opacity:0;visibility:hidden;pointer-events:none;
+  transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .3s ease,visibility 0s linear .42s}
+#toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+/* a soft pastel colour sweep (cyan, periwinkle, violet, pink, peach, mint) turning round the border; slimmer border (2px) */
+#toast::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;opacity:.75;
+  background:conic-gradient(from var(--ta),#5ec8e5,#7f8cff,#c084fc,#ff86b8,#ffb86b,#8ee0b0,#5ec8e5);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+  animation:toastspin 6s linear infinite}
+@media (prefers-reduced-motion:reduce){#toast{transition:opacity .2s}#toast::before{animation:none}}
+
+/* ---- white outlines: --wo is white on dark themes and over a wallpaper, dark text colour on plain light ---- */
+:root{--wo:var(--tx)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wo:#fff}}
+:root[data-theme="dark"],body.bgon{--wo:#fff}
+
+/* ---- top row: Read all + Settings sit right beside the accounts, not beside the search bar ---- */
+.filters>.ac{margin-left:0}
+.filters>.acts{margin-left:auto}
+.search,.ac{--ol:color-mix(in srgb,var(--wo) 48%,transparent);border-color:var(--ol)}
+.search input{color:var(--wo)}
+.search input::placeholder{color:color-mix(in srgb,var(--wo) 70%,transparent);opacity:1}
+.search svg{color:var(--wo)!important}
+.search:focus-within{border-color:var(--ac)}
+
+/* ---- Write: same text size/weight as the tabs, outline hugs its own box like the blue oval does ---- */
+.fl button{line-height:1.4}
+.wr{font-size:14px;font-weight:400;gap:5px;padding:6px 12px;line-height:1.4;box-shadow:inset 0 0 0 1px var(--wo)}
+.wr svg{display:block;width:14px;height:14px}
+
+/* ---- today's / running events: white outline; a moving rainbow border + glow for a while after the page loads ---- */
+.cvu .ev{transition:border-color .6s ease,box-shadow .6s ease}
+.cvu .ev.act{border-color:var(--wo)}
+.cvu .ev.act::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;pointer-events:none;opacity:0;transition:opacity .6s ease;
+  background:conic-gradient(from var(--ta),#5ec8e5,#7f8cff,#c084fc,#ff86b8,#ffb86b,#8ee0b0,#5ec8e5);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+body.rbon .cvu .ev.act::after{opacity:1;animation:toastspin 4s linear infinite}
+@keyframes evglow{0%,100%{box-shadow:0 0 9px #5ec8e5aa}20%{box-shadow:0 0 9px #7f8cffaa}40%{box-shadow:0 0 9px #c084fcaa}60%{box-shadow:0 0 9px #ff86b8aa}80%{box-shadow:0 0 9px #8ee0b0aa}}
+body.rbon .cvu .ev.act{animation:evglow 6s linear infinite}
+@media (prefers-reduced-motion:reduce){body.rbon .cvu .ev.act::after,body.rbon .cvu .ev.act{animation:none}}
+
+/* ---- holidays: white dot (with a hairline so it shows on light backgrounds too) ---- */
+.cd .dots i.hd,.lg i.hd{box-shadow:0 0 0 1px rgba(128,128,128,.55)}
+.lg.off i.hd{background:transparent!important}
+.cvu .ev.hol{--pc:#fff}.cvu .ev.hol::before{box-shadow:inset 0 0 0 1px rgba(128,128,128,.5)}.cvu .ev.hol{cursor:default}
+.menu #hcc{display:block;width:100%;box-sizing:border-box;margin:2px 0 4px;padding:5px 10px;border:1px solid var(--bd);border-radius:999px;background:var(--bg);color:inherit;font:inherit;font-size:13px;text-transform:uppercase;outline:0}
+.menu #hcc::placeholder{text-transform:none}.menu #hcc:focus{border-color:var(--ac)}
+
+/* ---- the whole reading card slides: its copy is laid over #main ---- */
+.main{position:relative}
+#read.sliding{overflow:hidden}
+.pane.ghost{will-change:transform,opacity}
+
+/* ---- glossy panes: own layers and translucent hover, so hovering does not leave smudges ---- */
+.pane,.sec{transform:translateZ(0);backface-visibility:hidden}
+.m::before{transition:none}
+body.bgon .m:hover{background:color-mix(in srgb,var(--hv) 55%,transparent);box-shadow:none}
+body.bgon .m.sel:hover{background:var(--acb)}
+body.bgon .fdw:hover,body.bgon .cvu .ev:hover{background:color-mix(in srgb,var(--hv) 55%,transparent)}
+
+/* ---- a mail is loading: a small spinning ring in the middle of the card ---- */
+.ldr{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1}
+.ldo{--s:58px;width:var(--s);height:var(--s);position:relative;filter:drop-shadow(0 0 9px rgba(127,140,255,.55))}
+.ldo::before,.ldo::after{content:"";position:absolute;border-radius:50%}
+.ldo::before{inset:0;background:conic-gradient(from 0deg,#0000 0 8%,#5ec8e5,#7f8cff,#c084fc,#ff86b8,#ffb86b,#8ee0b0);
+  -webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));animation:spin .9s linear infinite}
+.ldo::after{inset:13px;background:conic-gradient(from 0deg,#0000 0 30%,var(--ac));
+  -webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 2.5px));animation:spin 1.4s linear infinite reverse}
+@media (prefers-reduced-motion:reduce){.ldo::before{animation-duration:2.6s}.ldo::after{animation-duration:3.8s}}
+
+/* Done / Snooze buttons in the Upcoming rows */
+.cvu .ev .ra{display:inline-block;margin:0 12px 0 10px;padding:0 8px;border:1px solid currentColor;border-radius:999px;font-size:11px;line-height:18px;opacity:.8;cursor:pointer}
+.cvu .ev .ra:hover{opacity:1;background:var(--hv)}
+.cvu .ev .ra.on{opacity:1;background:var(--acb)}
+
+/* slide: nothing may poke out of #main and make page scrollbars while the cards move */
+.main.slx{overflow:clip}
+/* account that is not connected / has a sync error: red ring and a "!" badge */
+.acc.err{box-shadow:0 0 0 2px #e5484d}
+.acc .eb{position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;border-radius:50%;background:#e5484d;color:#fff;font:700 10px/14px system-ui,sans-serif;text-align:center;font-style:normal;pointer-events:none;box-shadow:0 0 0 2px var(--sf)}
+/* offline pill */
+.off{display:inline-flex;align-items:center;gap:6px;margin-right:8px;padding:4px 10px;border-radius:999px;border:1px solid #f0b429;color:#f0b429;font-size:12px;font-weight:600;white-space:nowrap;vertical-align:middle}
+.off[hidden]{display:none}
+.cvh{flex-wrap:wrap;row-gap:6px}
+
+/* refresh buttons: centred in the calendar header, inside a white rounded container */
+.cvh .rfg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;border:1px solid color-mix(in srgb,var(--wo) 78%,transparent);background:color-mix(in srgb,var(--wo) 5%,transparent)}
+.cvh .rfg button{border:0;background:none;border-radius:999px;padding:4px 11px;font-size:12.5px;color:inherit;cursor:pointer}
+.cvh .rfg button:hover{background:var(--hv)}
+.cvh .rfg button.all{font-weight:600}
+
+/* Today: a real button */
+.cvh button[data-cn="0"]{padding:5px 15px;border:1px solid color-mix(in srgb,var(--wo) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--wo) 6%,transparent);font-weight:500}
+.cvh button[data-cn="0"]:hover{background:var(--hv)}
+/* load more mail */
+.lm{display:block;margin:12px auto 16px;padding:8px 20px;border-radius:999px;border:1px solid color-mix(in srgb,var(--wo) 55%,transparent);background:none;color:inherit;cursor:pointer;font-size:13px;line-height:1.3}
+.lm small{display:block;opacity:.65;font-size:11px;margin-top:1px}
+.lm:hover{background:var(--hv)}.lm.busy{opacity:.6;cursor:wait}
+/* custom tint swatch (the ninth) and a taller settings card */
+.menu .sw .cs{position:relative;width:24px;height:24px;border-radius:50%;overflow:hidden;cursor:pointer;border:1px solid var(--bd);flex:none}
+.menu .sw .cs input{position:absolute;inset:-8px;width:44px;height:44px;opacity:0;cursor:pointer}
+.menu{max-height:calc(100vh - 90px)}
+
+/* welcome card / sign-in credentials */
+.wlc{width:min(560px,calc(100vw - 28px))}
+.wlh{display:flex;align-items:center;gap:12px;margin-bottom:12px}.wlh h3{margin:0;font-size:18px;font-weight:600}.wlh img{border-radius:12px}.wlh .px{margin-left:auto}
+.wls{margin:2px 0 0;opacity:.7;font-size:13px}
+.wlf{display:grid;gap:8px}
+.wlfi{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--bd);border-radius:12px}
+.wlfi .ic{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--acb);font-size:17px}
+.wlfi b{display:block;font-size:13.5px;margin-bottom:2px}.wlfi div span{font-size:12.5px;opacity:.78;line-height:1.4}
+.wlo h4{margin:16px 0 4px;font-size:13px}
+.wlo p{margin:0 0 10px;font-size:12.5px;opacity:.8;line-height:1.45}
+.wlo .seg{margin-bottom:6px}
+.wlo .seg button:disabled{opacity:.4;cursor:not-allowed}
+.wln{font-size:12px;opacity:.7;margin:4px 2px 0}
+.wlown{display:none;gap:8px;margin-top:10px}
+.wlown .fld>span{font-size:12px;opacity:.8}
+.wlown input{width:100%;box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:inherit;font:inherit;font-size:13px;outline:0}
+.wlown input:focus{border-color:var(--ac)}
+.wlown .hint{font-size:11.5px;opacity:.65;line-height:1.4;margin:-2px 2px 6px}
+#wl .pb,#cr .pb{margin-top:14px}
+
+/* credentials card: providers on the left, the inputs of the selected one on the right */
+.crc{width:min(780px,calc(100vw - 28px))}
+.crc .wlh .crsw{margin-left:auto;margin-right:8px}
+.crsw{display:inline-flex;align-items:center;gap:8px;font-size:12.5px}
+.crsw span{opacity:.55}.crsw span.on{opacity:1;font-weight:600}
+.crsw button{position:relative;width:42px;height:24px;border-radius:999px;border:1px solid var(--bd);background:var(--bg);padding:0;cursor:pointer}
+.crsw button i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--tx);opacity:.8;transition:transform .18s ease}
+.crsw button[aria-checked="true"]{background:var(--acb);border-color:var(--ac)}
+.crsw button[aria-checked="true"] i{transform:translateX(18px);background:var(--ac);opacity:1}
+.crsw button:disabled{opacity:.45;cursor:not-allowed}
+.crb{display:grid;grid-template-columns:212px 1fr;gap:14px;min-height:310px}
+.crl{display:flex;flex-direction:column;gap:6px}
+.cre{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.cre:hover{background:var(--hv)}
+.cre.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset}
+.cre .pi{width:26px;height:26px;flex:none}
+.cre>span{flex:1;font-size:13.5px;font-weight:600}.cre small{display:block;font-weight:400;font-size:11.5px;opacity:.65}
+.cre .si{width:20px;height:20px;flex:none;display:none}
+.cre.st-ok{background:color-mix(in srgb,#2ea043 15%,transparent);border-color:#2ea043}
+.cre.st-ok .si.ok{display:block;color:#2ea043}
+.cre.st-bad{border-color:#e5484d}.cre.st-bad .si.bad{display:block;color:#e5484d}
+.crr{border:1px solid var(--bd);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.crt{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}.crt .pi{width:24px;height:24px}
+.crr input{width:100%;box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:inherit;font:inherit;font-size:13px;outline:0}
+.crr input:focus{border-color:var(--ac)}
+.crr .fld>span{font-size:12px;opacity:.8}
+.crck{display:flex;align-items:center;gap:10px}
+.crck button{padding:6px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--wo) 55%,transparent);background:none;color:inherit;cursor:pointer}
+.crck button:hover{background:var(--hv)}.crck button:disabled{opacity:.6;cursor:wait}
+#crmsg{font-size:12.5px;line-height:1.35}#crmsg.ok{color:#2ea043}#crmsg.bad{color:#e5484d}
+#cr .hint{font-size:11.5px;opacity:.65;line-height:1.45}
+@media (max-width:620px){.crb{grid-template-columns:1fr}.crl{flex-direction:row;flex-wrap:wrap}}
+
+/* add an account with a password (IMAP) */
+.imc{width:min(600px,calc(100vw - 28px))}
+.imps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.imps button{padding:5px 13px;border-radius:999px;border:1px solid var(--bd);background:none;color:inherit;cursor:pointer;font-size:12.5px}
+.imps button:hover{background:var(--hv)}
+.imps button.on{background:var(--acb);color:var(--ac);border-color:var(--ac);font-weight:600}
+.imnote{font-size:12px;opacity:.72;line-height:1.45;min-height:18px;margin:0 2px 10px}
+.imform{display:grid;gap:10px}
+.imc input,.imc select{width:100%;box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:inherit;font:inherit;font-size:13px;outline:0}
+.imc input:focus,.imc select:focus{border-color:var(--ac)}
+.imc input[readonly]{opacity:.65}
+.imc .fld>span{font-size:12px;opacity:.8}
+.imc details{border:1px solid var(--bd);border-radius:10px;padding:8px 12px}
+.imc summary{cursor:pointer;font-size:13px;font-weight:600}
+.imc details[open] summary{margin-bottom:8px}
+.imc details .fld{margin-bottom:8px}
+.imrow{display:grid;grid-template-columns:1fr 78px 118px;gap:8px}
+.imck{display:flex;align-items:flex-start;gap:12px}
+.imck button{padding:6px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--wo) 55%,transparent);background:none;color:inherit;cursor:pointer;flex:none}
+.imck button:hover{background:var(--hv)}.imck button:disabled{opacity:.6;cursor:wait}
+#immsg{font-size:12.5px;line-height:1.5;padding-top:4px}#immsg .ok{color:#2ea043}#immsg .bad,#immsg.bad{color:#e5484d}
+@media (max-width:560px){.imrow{grid-template-columns:1fr 1fr}.imrow .fld:first-child{grid-column:1/-1}}
+
+/* Add account list: tightest rows, bigger IMAP icon */
+#addm{padding:4px}
+#addm button{display:flex;align-items:center;padding:3px 10px;margin:0;line-height:1.25}
+#addm h4{margin:4px 8px 2px}
+.pi.big{width:22px;height:22px;margin-right:7px}
+#addm .pi{margin-right:8px}
+
+/* Credentials card: same provider colours as the Add account list */
+.cre{background:color-mix(in srgb,var(--pc,#5f6368) 14%,transparent)}
+.cre:hover{background:color-mix(in srgb,var(--pc,#5f6368) 24%,transparent)}
+.cre.on{border-color:var(--pc,var(--ac));box-shadow:0 0 0 1px var(--pc,var(--ac)) inset}
+.cre.st-ok{background:color-mix(in srgb,var(--pc,#5f6368) 14%,transparent);border-color:#2ea043}
+.cre.st-ok:hover{background:color-mix(in srgb,var(--pc,#5f6368) 24%,transparent)}
+.cre.st-bad{border-color:#e5484d}
+.cre .pi,.crt .pi{margin:0}
+.cre .pi{width:30px;height:30px}
+.crt .pi{width:32px;height:32px}
+.crr{border-color:color-mix(in srgb,var(--pc,var(--bd)) 50%,var(--bd));background:color-mix(in srgb,var(--pc,transparent) 7%,transparent)}
+.crr input:focus{border-color:var(--pc,var(--ac))}
+
+/* Calendar header: refresh on the left, month + Today in the middle, + Event on the right */
+.cvh .cvhl,.cvh .cvhr{flex:1 1 0;display:flex;align-items:center;min-width:max-content}
+.cvh .cvhr{justify-content:flex-end}
+.cvh .cvhm{display:flex;align-items:center;gap:4px}
+
+/* ---- Add account list: a small gap between the rows ---- */
+#addm button+button{margin-top:2px}
+
+/* ---- IMAP dialog: e-mail + password on top, server settings always open, providers on the right ---- */
+.imc{width:min(880px,calc(100vw - 28px))}
+.imbody{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:16px;align-items:start}
+.imleft{display:flex;flex-direction:column;gap:12px;min-width:0}
+.imcard{border:1px solid var(--bd);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+.imsrv h4{margin:0;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
+.imnote{margin:0 2px;min-height:0}
+.imright{border:1px solid var(--bd);border-radius:12px;padding:8px;display:flex;flex-direction:column;min-height:0;max-height:min(540px,calc(100vh - 220px))}
+.imrh{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);padding:2px 6px 6px}
+.imps{display:flex;flex-direction:column;flex-wrap:nowrap;gap:3px;margin:0;overflow:auto}
+.imps button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:5px 9px;border-radius:9px;border:1px solid transparent;background:color-mix(in srgb,var(--pc,#5f6368) 14%,transparent);color:inherit;font-size:13px;flex:none}
+.imps button:hover{background:color-mix(in srgb,var(--pc,#5f6368) 24%,transparent)}
+.imps button.on{background:color-mix(in srgb,var(--pc,#5f6368) 22%,transparent);color:inherit;border-color:var(--pc,var(--ac));box-shadow:0 0 0 1px var(--pc,var(--ac)) inset;font-weight:600}
+.imps .pi{width:22px;height:22px;margin:0;flex:none}
+.imc.edit .imright{display:none}
+.imc.edit .imbody{grid-template-columns:minmax(0,1fr)}
+@media (max-width:760px){.imbody{grid-template-columns:1fr}.imright{max-height:240px}}
+
+/* ---- calendar legend toggle ---- */
+.cvh .cvhr{gap:6px}
+.cvh .lgt{border:1px solid color-mix(in srgb,var(--wo) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--wo) 6%,transparent);font-size:12.5px;padding:5px 12px;white-space:nowrap}
+.cvh .lgt.off{opacity:.6}
+
+/* ---- RSS: feeds of several accounts ---- */
+.fgh{display:flex;align-items:center;gap:6px;padding:8px 10px 3px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
+.fgh::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pc,var(--mu));flex:none}
+.fa{flex-wrap:wrap}
+.fa select{flex:1 0 100%;border:1px solid var(--bd);border-radius:10px;background:var(--rd);color:var(--tx);padding:6px 8px;font:inherit;font-size:13px}
+.fa select[hidden]{display:none}
+
+/* ---- top row: always a single row; the search box becomes a button when it is crowded ---- */
+.row.filters{position:relative;flex-wrap:nowrap}
+.filters .fl{flex-wrap:nowrap}
+.fl button{white-space:nowrap}
+.filters>.fl{flex:0 0 auto}
+.filters>.search{flex:1 1 220px;min-width:190px;max-width:320px}
+.filters>.acts,.filters>.set,.filters>.ac{flex:none}
+#fl{min-width:0;overflow-x:auto;scrollbar-width:none}
+#fl::-webkit-scrollbar{display:none}
+.sbtn{display:none;flex:none;width:38px;height:24px;align-items:center;justify-content:center;padding:0;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--wo) 34%,transparent);background:transparent;color:var(--wo)}
+.sbtn:hover{background:var(--hv)}
+.row.csearch>.fl{flex:0 1 auto;min-width:0}
+.row.csearch>.sbtn{display:inline-flex}
+.row.csearch>.search{display:none}
+.row.csearch.sopen>.search{display:flex;position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);z-index:30;max-width:none;min-width:0;background:var(--sf);box-shadow:0 6px 20px rgba(0,0,0,.28)}
+.sbtn.has,.row.csearch.sopen>.sbtn{background:var(--acb);color:var(--ac);border-color:var(--ac)}
+
+/* ---- calendar: Today + month on the right; legend toggle and + Event in a bar under the grid ---- */
+.cvh .cvhm{margin-left:auto;gap:6px}
+.cvf{display:flex;align-items:flex-start;gap:8px}
+.cvf .cvl{flex:1;min-width:0;align-self:center}
+.cvf button{white-space:nowrap}
+.cvf .lgt{border:1px solid color-mix(in srgb,var(--wo) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--wo) 6%,transparent);font-size:12.5px;padding:5px 12px}
+.cvf .lgt.off{opacity:.6}
+.cvf .snd{padding:5px 12px}
+
+/* ---- welcome card: soft pastel (non-Pride) colour sweep turning round the border, with a faint glow ---- */
+.wlc{position:relative;border-color:transparent}
+.wlc::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;pointer-events:none;opacity:.8;
+  background:conic-gradient(from var(--ta),#5ec8e5,#7f8cff,#c084fc,#ff86b8,#ffb86b,#8ee0b0,#5ec8e5);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+  animation:toastspin 6s linear infinite}
+@keyframes wlglow{0%,100%{box-shadow:0 12px 40px rgba(0,0,0,.4),0 0 22px #5ec8e533}20%{box-shadow:0 12px 40px rgba(0,0,0,.4),0 0 22px #7f8cff33}40%{box-shadow:0 12px 40px rgba(0,0,0,.4),0 0 22px #c084fc33}60%{box-shadow:0 12px 40px rgba(0,0,0,.4),0 0 22px #ff86b833}80%{box-shadow:0 12px 40px rgba(0,0,0,.4),0 0 22px #8ee0b033}}
+.wlc{animation:wlglow 8s linear infinite}
+@media (prefers-reduced-motion:reduce){.wlc,.wlc::before{animation:none}}
+
+/* ---- search bar + accounts oval: fainter and slightly thinner outline ---- */
+.search,.ac{--ol:color-mix(in srgb,var(--wo) 34%,transparent);border-width:1.5px;border-color:var(--ol)}
+.ac{height:calc(var(--cs) + 3px)}
+.search:focus-within{border-color:var(--ac)}
+
+/* ---- dialogs + menus: glossy, only very slightly see-through ---- */
+.pc,.menu,#addm{
+  background:linear-gradient(155deg,rgba(255,255,255,.13) 0,rgba(255,255,255,.03) 38%,rgba(255,255,255,0) 60%),color-mix(in srgb,var(--sf) 80%,transparent);
+  -webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);
+  box-shadow:0 12px 40px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.16)}
+.wlc::before{padding:3px}
+
+/* ---- first run: only space, the cards on top ---- */
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;transition:opacity .6s ease}
+#fx.out{opacity:0}
+body.fr{background:#04060e}
+body.fr .row,body.fr .main{opacity:0;pointer-events:none}
+body.fr .pp{background:transparent}
+.row,.main{transition:opacity .6s ease}
+
+/* ---- end of first run: stars fade, top bar slides down, list from the left, calendar/reading pane from the right ---- */
+#fx{transition:opacity .9s ease}
+@keyframes frT{from{transform:translateY(-130%);opacity:0}to{transform:none;opacity:1}}
+@keyframes frL{from{transform:translateX(-120%);opacity:0}to{transform:none;opacity:1}}
+@keyframes frR{from{transform:translateX(120%);opacity:0}to{transform:none;opacity:1}}
+body.frin{overflow:hidden}
+body.frin .row.filters{animation:frT .9s cubic-bezier(.22,1,.36,1) both}
+body.frin #list{animation:frL .95s cubic-bezier(.22,1,.36,1) .1s both}
+body.frin #read,body.frin #feeds{animation:frR .95s cubic-bezier(.22,1,.36,1) .15s both}
+body.frin .row,body.frin .main{transition:none}
+@media (prefers-reduced-motion:reduce){body.frin .row.filters,body.frin #list,body.frin #read,body.frin #feeds{animation:none}}
+
+/* ---- glossy list / reading cards: keep each card on its own stable layer so moving the cursor over rows
+   only repaints that card (no smudges / flicker from the blurred backdrop being re-sampled) ---- */
+.pane,.sec{isolation:isolate;backface-visibility:hidden;transform:translateZ(0)}
+body.bgon .m,body.bgon .cvu .ev,body.bgon .fdw{transition:none}
+body.bgon .m:hover,body.bgon .cvu .ev:hover,body.bgon .fdw:hover{box-shadow:none}
+.m{contain:style layout}
+
+/* ---- a dialog is open: its own blur would sit on top of the cards' blur (nested backdrop filters draw stray
+   rectangles / smudges in Chromium), so the cards behind drop theirs while any dialog is shown ---- */
+body:has(.pp.show) .pane,body:has(.pp.show) .sec,body:has(.pp.show) .row{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* ---- one single blur behind a dialog: the whole page is blurred by the dim layer, the dialog itself has no
+   second blur on top (stacked blurs and big soft shadows were drawing faint boxes / lines around the card) ---- */
+.pp.show{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.pc{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 8px 26px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.16)}
+body.fr .pp.show{-webkit-backdrop-filter:none;backdrop-filter:none}
+body.fr .pc{-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25)}
+
+/* ---- dialog open: NO backdrop blur anywhere and no extra GPU layers on the cards behind it ----
+   (moving the cursor while a dialog was open made the big blurred layers re-draw in tiles, leaving a faint
+   shadowy box over the Unread / Read cards). The page behind is just dimmed instead; the dialog keeps its gloss
+   and a little see-through. During first run (stars only) the dialog keeps its own blur. */
+body:not(.fr) .pp.show{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.5)}
+body:not(.fr) .pc{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(155deg,rgba(255,255,255,.13) 0,rgba(255,255,255,.03) 38%,rgba(255,255,255,0) 60%),color-mix(in srgb,var(--sf) 93%,transparent)}
+body:has(.pp.show) .pane,body:has(.pp.show) .sec{transform:none;backface-visibility:visible;isolation:auto;will-change:auto}
+body:has(.pp.show) .main,body:has(.pp.show) .row{pointer-events:none}
+
+/* ---- glossy dialogs again, without any live blur: the frosted glass is a pre-blurred, pre-darkened copy of the
+   wallpaper (--wpb, made in JS) fixed to the screen like the real wallpaper, with a tint and the gloss on top ---- */
+:root{--wpb:none}
+body.bgon:not(.fr) .pc{
+  background:
+    linear-gradient(155deg,rgba(255,255,255,.14) 0,rgba(255,255,255,.04) 38%,rgba(255,255,255,0) 62%),
+    linear-gradient(color-mix(in srgb,var(--sft) 71%,transparent),color-mix(in srgb,var(--sft) 71%,transparent)),
+    var(--wpb) center/cover fixed;
+  background-color:color-mix(in srgb,var(--sft) 52%,transparent);
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* ---- first-run space: same look as the welcome page; sits UNDER the cards so they slide in over the fading stars ---- */
+body.fr{background:#04050b}
+#fx{z-index:-1;transition:opacity 1.2s ease;
+  background:radial-gradient(ellipse at 30% 70%,rgba(80,60,160,.25),transparent 55%),radial-gradient(ellipse at 75% 25%,rgba(40,90,170,.22),transparent 50%),#04050b;
+  animation:fxin 2.2s ease-out backwards}
+@keyframes fxin{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#fx{animation:none}}
+
+/* ---- first run: the welcome / credentials cards get the same slightly firmer glass (stars still show through) ---- */
+body.fr .pc{background:linear-gradient(155deg,rgba(255,255,255,.14) 0,rgba(255,255,255,.04) 38%,rgba(255,255,255,0) 62%),color-mix(in srgb,var(--sf) 91%,transparent)}
+/* ---- slower slide-in, and the stars linger (fade out well after the cards are in place) ---- */
+body.frbg{transition:background-color 2.6s ease}
+#fx{transition:opacity 2.8s ease}
+body.frin .row.filters{animation-duration:1.4s}
+body.frin #list{animation-duration:1.5s;animation-delay:.15s}
+body.frin #read,body.frin #feeds{animation-duration:1.5s;animation-delay:.25s}
+
+/* ---- upcoming list: "Snoozed" tag sits closer to "Done?", same gap as between "Done?" and the account name ---- */
+.ev .rs{margin-right:12px}
+.cvu .ev .rs+.ra{margin-left:0}
+
+/* ---- account profile: the check boxes take the place of the word "Account" in the lower row ---- */
+.pc .pa .pchk{display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-width:0;text-align:left}
+.pc .pa .pchk .chk{font-size:12px;margin:0}
+.pc .pa .pchk .chk input{flex:none}
+.pc .pa .pchk span{flex:none;font-size:inherit;font-weight:inherit;color:inherit}
+
+/* ---- brighter outlines in the dialog cards (card edge, fields, inner cards, divider) ---- */
+.pc:not(.wlc){border-color:color-mix(in srgb,var(--tx) 38%,transparent)}
+.pc input:not([type=checkbox]):not([type=radio]),.pc select,.pc textarea,.pc .imcard{border-color:color-mix(in srgb,var(--tx) 30%,transparent)}
+.pc .pa{border-top-color:color-mix(in srgb,var(--tx) 28%,transparent)}
+
+/* ---- IMAP provider list: brighter outline; settings menu taller (scrolls when it needs to) ---- */
+.imright{border-color:color-mix(in srgb,var(--tx) 30%,transparent)}
+.imps button{border-color:color-mix(in srgb,var(--tx) 18%,transparent)}
+.imps button:hover{border-color:color-mix(in srgb,var(--tx) 34%,transparent)}
+.imps button.on{border-color:var(--pc,var(--ac))}
+.menu{max-height:calc(100vh - 66px)}
+
+/* ---- credentials card: built-in note, its automatic check and the "try your own" hint ---- */
+#crbn{opacity:1;font-size:13px;line-height:1.45;display:none;flex-direction:column;gap:8px;margin:6px 2px 0}
+#crbn[style*="block"]{display:flex!important}
+#crbn .bst{font-size:12.5px;line-height:1.35}
+#crbn .bst.ok{color:#2ea043}#crbn .bst.bad{color:#e5484d}#crbn .bst.run{opacity:.75}
+#crbn .bhint{font-size:12.5px;opacity:.75}
+#crbn .lnk{align-self:flex-start;padding:2px 0}
+
+/* ---- "Finish the sign-in" box (paste the address the browser ended on) ---- */
+.pastec{width:min(520px,92vw)}
+.pastec .pastep{font-size:13px;line-height:1.5;margin:0 0 12px;opacity:.88}
+.pastec input{width:100%;box-sizing:border-box}
+.pastem{min-height:18px;font-size:12.5px;margin-top:8px}
+
+/* ---- RSS: no accounts, a plain feed list ---- */
+.main.rss.nofeeds #feeds{display:none}
+.main.side.rss.nofeeds{grid-template-columns:var(--lw,40%) var(--gap) minmax(0,1fr)}
+.main.stack.rss.nofeeds{grid-template-columns:minmax(0,1fr)}
+.fh .fhb{display:flex;align-items:center;gap:2px}
+#fcolor{display:flex;align-items:center;justify-content:center;min-width:28px}
+#fcolor i{display:block;width:14px;height:14px;border-radius:50%;background:var(--pc,#f26522);box-shadow:inset 0 0 0 1px rgba(128,128,128,.5)}
+.fd .fb{flex:none;font-size:10px;text-transform:uppercase;letter-spacing:.03em;padding:1px 6px;border-radius:999px;background:var(--acb);color:var(--ac)}
+.fd.on .fb{background:var(--bg)}
+.fa .fmh{flex:1 0 100%;font-size:11px;line-height:1.35;color:var(--mu);padding:0 4px}
+.menu .chips.nums{padding:2px 8px;font-size:12px;color:var(--mu)}
+.menu .chips.nums label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.menu .chips.nums input{width:58px;box-sizing:border-box;padding:4px 8px;border:1px solid var(--bd);border-radius:999px;background:var(--bg);color:var(--tx);font:inherit;font-size:13px;outline:0;text-align:center}
+.menu .chips.nums input:focus{border-color:var(--ac)}
+/* the RSS colour pop-up */
+.rcm{padding:10px;min-width:0}
+.rcm .rsw{display:grid;grid-template-columns:repeat(12,22px);gap:4px;padding:4px 2px 8px}
+.rcm .rsw button{width:22px;height:22px;padding:0;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)}
+.rcm .rsw button.on{border-color:var(--tx)}
+.rcm .rsw .cs{position:relative;display:block;width:22px;height:22px;border-radius:50%;overflow:hidden;cursor:pointer;background:conic-gradient(red,yellow,lime,aqua,blue,magenta,red);box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)}
+.rcm .rsw .cs input{position:absolute;inset:-8px;width:44px;height:44px;opacity:0;cursor:pointer}
+.rcm .rcr{text-align:center;font-size:12px}
+@media (max-width:700px){.rcm .rsw{grid-template-columns:repeat(auto-fill,22px)}}
+/* A custom colour picked in a colour button turns the button into that colour, which looks like any other swatch.
+   The rainbow ring says "this one is the custom colour". */
+.cs.set::after,.cu.set::after{content:"";position:absolute;inset:0;border-radius:50%;padding:3px;box-sizing:border-box;pointer-events:none;
+  background:conic-gradient(red,yellow,lime,aqua,blue,magenta,red);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.menu .sw .cs.set,.pc .cu.set{box-shadow:none}
+
+
+/* per-feed refresh + limit, the feed editor, the wallpaper drop-down */
+.fa .fopt,.fem .fopt{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px 12px;flex:1 0 100%;font-size:12px;color:var(--mu)}
+.fopt label{display:flex;align-items:center;gap:6px;margin:0}
+.fopt input[type=number]{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--bd);border-radius:999px;background:var(--bg);color:var(--tx);font:inherit;font-size:12px;padding:3px 8px;outline:0;text-align:center}
+.fopt input[type=number]:focus{border-color:var(--ac)}
+.fopt input:disabled{opacity:.45;cursor:not-allowed}
+.fopt .fnum{gap:6px}
+.fem{padding:10px;min-width:260px}
+.fem h4{margin-top:0}
+.fem .fopt{padding:4px 2px 2px;font-size:13px;color:var(--tx)}
+.fem button.snd{margin-top:8px;text-align:center}
+.menu #bgcat{display:block;width:100%;box-sizing:border-box;margin:2px 0 4px;padding:5px 10px;border:1px solid var(--bd);border-radius:999px;background:var(--bg);color:inherit;font:inherit;font-size:13px;outline:0;cursor:pointer}
+.menu #bgcat:focus{border-color:var(--ac)}
+/* the RSS feed-list button sits at the top centre of the calendar card */
+.cvh .cvhc{display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.cvh.hasc .cvhm{flex:1 1 0;justify-content:flex-end;margin-left:0;min-width:max-content}
+
+/* ---- glossy cards without a live backdrop blur ----
+   A live backdrop-filter on the big cards was re-sampled while the cursor moved over the rows and drew creases
+   ("folds") in the glass. The glass is now a lightly pre-blurred copy of the wallpaper (--wpp, made in JS) fixed
+   to the screen exactly like the real wallpaper, with the same tint on top. Same look, nothing to re-sample. */
+:root{--wpp:none}
+body.bgon:not(.fr) .pane,body.bgon:not(.fr) .sec{
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  transform:none;backface-visibility:visible;isolation:auto;
+  background:linear-gradient(color-mix(in srgb,var(--sft) 63%,transparent),color-mix(in srgb,var(--sft) 63%,transparent)),var(--wpp) center/cover fixed}
+body.bgon:not(.fr) .pane.two{background:none}
+
+/* ---- rich-text compose ---- */
+.chb{display:flex;gap:2px;align-items:center}.chb button{display:grid;place-items:center;min-width:28px;height:28px;padding:0 6px}
+.cp .ce{flex:1 1 auto;min-height:230px;max-height:58vh;overflow:auto;resize:vertical;padding:10px 14px;outline:0;background:var(--sf);color:inherit;font:14px/1.45 "Segoe UI",Roboto,Arial,sans-serif;white-space:pre-wrap;word-break:break-word;border:0}
+.cp .ce:empty::before{content:attr(data-ph);color:var(--mu);pointer-events:none}
+.cp .ce table{border-collapse:collapse;margin:4px 0}.cp .ce td,.cp .ce th{border:1px solid var(--mu);padding:5px 8px;min-width:36px;vertical-align:top}
+.cp .ce blockquote{margin:6px 0;padding:2px 12px;border-left:3px solid var(--bd);color:var(--mu)}
+.cp .ce a{color:var(--ac)}.cp .ce hr{border:0;border-top:1px solid var(--bd)}
+.tbw{position:relative;flex:none;border-bottom:1px solid var(--bd);background:var(--sf)}
+.tbr{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:4px 8px}.tbr[hidden]{display:none}
+.tbr button,.tbc{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border:0;border-radius:6px;background:none;color:inherit;font-size:13px;cursor:pointer}
+.tbr button:hover,.tbc:hover{background:var(--hv)}.tbr button.on{background:var(--acb);color:var(--ac)}
+.tbr small{font-size:9px;vertical-align:sub}
+.cp .tbw select{width:auto;max-width:112px;padding:3px 4px;border:1px solid var(--bd);border-radius:6px;font-size:12px;height:26px;background:var(--sf);color:inherit}
+.tbsep{width:1px;height:16px;background:var(--bd);margin:0 4px}
+.tbc{position:relative;overflow:hidden}.cp .tbc input{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;opacity:0;cursor:pointer}
+.tbA{font-weight:700;font-size:14px;line-height:1;border-bottom:3px solid #d93025;padding:0 2px}.tbA.hl{border-bottom-color:#fff2a8;box-shadow:0 1px 0 var(--bd)}
+.tbc.wide{width:auto;padding:0 8px;font-size:12px}
+.tbt{border-top:1px solid var(--bd);background:var(--hv);font-size:12px}.tbt b{margin-right:6px;color:var(--mu);font-size:11px;text-transform:uppercase}
+.tpop{position:absolute;top:100%;left:0;z-index:30;background:var(--sf);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);padding:8px}
+.tpop[hidden]{display:none}
+.tpop .em{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;max-height:200px;overflow:auto;width:300px}.tpop .em button{font-size:19px;min-width:0;height:28px;padding:0;border:0;background:none;border-radius:6px;cursor:pointer}.tpop .em button:hover{background:var(--hv)}
+.tpop .tg{display:grid;grid-template-columns:repeat(8,20px);gap:3px}.tpop .tg i{display:block;width:20px;height:20px;border:1px solid var(--bd);border-radius:3px;cursor:pointer}.tpop .tg i.on{background:var(--acb);border-color:var(--ac)}.tpop .tgl{margin-top:6px;font-size:12px;color:var(--mu);text-align:center}
+.tpop .lk{display:flex;gap:6px;align-items:center}.cp .tpop .lk input{width:240px;border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
+/* maximized: the compose window covers the reading pane / calendar (position set from the page) */
+.cp.max{border-radius:14px;max-width:none;max-height:none}.cp.max .ce{max-height:none;resize:none;min-height:0}
+
+/* toolbar: two balanced rows, fixed widths so the selects do not jump when they show the current value */
+.cp .tbw select{flex:none}.cp #tbp{width:84px}.cp #tbf{width:104px}.cp #tbs{width:56px}
+.tbr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tbr::-webkit-scrollbar{display:none}.tbr>*{flex:none}
+.tbw>.tbr+.tbr{padding-top:0}
+.cp .ce h1{font-size:1.9em;margin:.3em 0}.cp .ce h2{font-size:1.5em;margin:.3em 0}.cp .ce h3{font-size:1.2em;margin:.3em 0}
+.cp .ce pre{font-family:Consolas,"Courier New",monospace;background:var(--hv);padding:6px 8px;border-radius:6px;margin:4px 0}
+
+.tbr{justify-content:space-between}
+.tbr button>span{display:inline-flex;align-items:baseline;line-height:1}
+
+/* ---- subscript / superscript toolbar icons: a clear x with a small accent-coloured 2 below / above it ---- */
+.tbr .ssx{font-size:14px;font-weight:500;line-height:1;display:inline-flex;align-items:baseline}
+.tbr .ssx i{font-style:normal;font-weight:700;font-size:10px;line-height:1;color:var(--ac);position:relative;margin-left:1px}
+.tbr .ssx i.sb{top:4px}.tbr .ssx i.sp{top:-5px}
+
+
+/* ---- IMAP / POP3 choice in the add-account dialog ---- */
+.improto{display:inline-flex;justify-self:start;border:1px solid color-mix(in srgb,var(--tx) 30%,transparent);border-radius:999px;padding:2px;gap:2px}
+.improto button{border:0;background:none;color:inherit;font:inherit;font-size:12.5px;padding:4px 18px;border-radius:999px;cursor:pointer}
+.improto button:hover{background:var(--hv)}
+.improto button.on{background:var(--acb);color:var(--ac);font-weight:600}
+.imc.edit .improto{display:none}
+.imkeep{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.imkeep[hidden],.imhint[hidden]{display:none}
+.imc .imkeep input{width:auto;padding:0;margin:0;flex:none}
+.imhint{font-size:12px;opacity:.72;line-height:1.45}
+
+
+/* ---- Add account: roomier list, icons in one column and titles in another, slow rainbow edge ---- */
+@property --ra{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes amspin{to{--ra:360deg}}
+#addm{min-width:240px;padding:10px;border-radius:20px;overflow:visible}
+#addm::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;
+  background:conic-gradient(from var(--ra),#22d3ee,#4f8cff,#a855f7,#ec4899,#f59e0b,#34d399,#22d3ee);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:amspin 7s linear infinite;opacity:.85}
+#addm h4{margin:6px 12px 10px;font-size:12px;letter-spacing:.09em}
+#addm button{display:grid;grid-template-columns:38px 1fr;align-items:center;column-gap:12px;min-height:52px;padding:10px 14px;font-size:15.5px;border-radius:14px;transition:transform .12s,filter .12s}
+#addm button+button{margin-top:6px}
+#addm button:hover{filter:brightness(1.18);transform:translateX(2px)}
+#addm .amic{display:flex;align-items:center;justify-content:center;width:38px;height:32px}
+#addm .amic .pi,#addm .amic .pi.big{width:30px;height:30px;margin:0;object-fit:contain}
+#addm .amt{text-align:left;line-height:1.2}
+@media (prefers-reduced-motion:reduce){#addm::before{animation:none}}
+
+/* ---- crowded top row: the search is a pill as tall as the box, its flyout sits just under it ---- */
+.sbtn{height:var(--sh,32px);width:calc(var(--sh,32px)*1.6);border-width:2px}
+.row.csearch.sopen>.search{left:var(--sl,14px);right:auto;width:var(--sw,260px);top:calc(100% + 6px);transform:none;border-radius:999px}
+
+/* card tint: light cards get a faint blue cast (like the dark theme's), dark ones keep their own colour */
+:root{--sft:#e8effc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sft:var(--sf)}}
+:root[data-theme="dark"]{--sft:var(--sf)}
+#addm button{min-height:42px;padding-top:6px;padding-bottom:6px}
+
+/* light mode: the search box (text, icon, outline) is black, also over a wallpaper */
+.lt .search,.lt .sbtn{--wo:#000}
+.lt .search input::placeholder{color:#000;opacity:1}
+
+/* calendar day numbers: bigger and clearer; the card itself (and its transparency) is untouched */
+.cd{min-height:50px}
+.cd .n{font-size:15.5px;font-weight:600;width:28px;height:28px;color:var(--tx);
+  background:none;
+  text-shadow:0 0 2px var(--sf),0 0 5px var(--sf)}
+.cd.out{opacity:.5}.cd.out .n{font-weight:400;color:var(--mu);background:none;text-shadow:none}
+.cd.today .n{background:var(--ac);color:var(--bg);text-shadow:none;font-weight:800}
+
+/* calendar: weekday names brighter, legend toggle easier to see */
+.cvg .wd{color:color-mix(in srgb,var(--tx) 80%,transparent);font-weight:700}
+.cvh .lgt{border-color:color-mix(in srgb,var(--wo) 85%,transparent);background:color-mix(in srgb,var(--wo) 16%,transparent);font-weight:600}
+.cvh .lgt.off{opacity:.85}
+
+/* images load silently; only a failure leaves a button, at the right end of the action row */
+.mact .imgre{margin-left:auto;background:var(--acb);color:var(--ac)}
+.ldr{display:none!important}
+/* calendar: days of the neighbouring months easier to read (still quieter than this month's) */
+.cd.out{opacity:.9}.cd.out .n{color:color-mix(in srgb,var(--tx) 62%,transparent)}
+
+/* "Loading images" at the right end of the action row */
+.mact .imgld{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--mu);padding:5px 6px;white-space:nowrap}
+.mact .imgld i{width:13px;height:13px;border-radius:50%;border:2px solid color-mix(in srgb,var(--mu) 35%,transparent);border-top-color:var(--ac);animation:imgspin .8s linear infinite}
+@keyframes imgspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.mact .imgld i{animation-duration:2.4s}}
+
+/* account dialogs, welcome and OAuth cards zoom in and out; the settings card slides down and up */
+#pp,#im,#wl,#cr{display:grid!important;visibility:hidden;opacity:0;pointer-events:none;
+  transition:opacity .22s ease,visibility 0s linear .24s}
+#pp.show,#im.show,#wl.show,#cr.show{visibility:visible;opacity:1;pointer-events:auto;transition:opacity .22s ease,visibility 0s}
+#pp>.pc,#im>.pc,#wl>.pc,#cr>.pc{transform:scale(.88);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+#pp.show>.pc,#im.show>.pc,#wl.show>.pc,#cr.show>.pc{transform:scale(1)}
+#menu{display:block!important;visibility:hidden;opacity:0;pointer-events:none;transform:translateY(-12px);
+  transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s linear .24s}
+#menu.show{visibility:visible;opacity:1;pointer-events:auto;transform:none;transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s}
+@media (prefers-reduced-motion:reduce){#pp,#im,#wl,#cr,#pp>.pc,#im>.pc,#wl>.pc,#cr>.pc,#menu{transition-duration:.01s!important}}
+
+/* the mail frame fades in once it has painted (no white flash while it loads); the small spinner has its own layer */
+.rd.html iframe{opacity:0}
+.rd.html iframe.rdy{opacity:1;transition:opacity .14s ease}
+.mact .imgld i{will-change:transform}
+
+/* the Add account list slides down when opened and back up when closed (like the settings card) */
+#addm{visibility:hidden;opacity:0;pointer-events:none;transform:translateY(-12px);
+  transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s linear .24s}
+#addm.in{visibility:visible;opacity:1;pointer-events:auto;transform:none;transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s}
+@media (prefers-reduced-motion:reduce){#addm{transition-duration:.01s!important}}

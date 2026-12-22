@@ -102,7 +102,7 @@ export const PinDialog = {
       const preview = el("img", { class: "dd-preview" });
       preview.hidden = true;
       const status = el("span", { class: "dd-hint" });
-      const chooseBtn = el("button", { type: "button", text: "Choose Image…" });
+      const chooseBtn = el("button", { type: "button", text: "Choose Image" });
 
       const radios = {};
       const segItem = (value, text) => {
@@ -210,7 +210,7 @@ export const PinDialog = {
         step: "1",
         inputmode: "numeric",
       });
-      sleepIn.value = String(existing ? existing.sleepMinutes : 0);
+      sleepIn.value = String(existing?.sleepMinutes ?? 0);
       sleepIn.addEventListener("keydown", e => {
         if (["e", "E", "+", "-", ".", ","].includes(e.key)) {
           e.preventDefault();
@@ -334,8 +334,8 @@ export const PinDialog = {
           ]),
           el("div", { class: "dd-section" }, [
             el("label", { class: "dd-field" }, [
-              el("span", { class: "dd-label", text: "Power Sleep (minutes)" }),
-              sleepIn,
+              el("span", { class: "dd-label", text: "Power Sleep" }),
+              el("div", { class: "dd-inline" }, [sleepIn, el("span", { text: "minutes" })]),
               el("span", {
                 class: "dd-hint",
                 text: "A sleeping dock app is unloaded to save resources. Keep it 0 to never sleep.",

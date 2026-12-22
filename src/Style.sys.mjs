@@ -2,6 +2,7 @@ export const CSS = `
 #dockdragon-dock {
   /* Easy knob: size of the concave corners */
   --dd-radius: 8px;
+  --dd-radius-top: 10px; /* the top corner, 2px rounder than the bottom one */
   /* Set from the options menu (Dock.sys.mjs) */
   --dd-icon: 30px;
   --dd-btn: calc(var(--dd-icon) + 12px);
@@ -84,7 +85,8 @@ export const CSS = `
 #dockdragon-dock::before {
   --dd-lift: 1px;
   top: calc(var(--dd-lift) * -1);
-  height: calc(var(--dd-radius) + var(--dd-lift));
+  width: var(--dd-radius-top);
+  height: calc(var(--dd-radius-top) + var(--dd-lift));
 }
 #dockdragon-dock::after { bottom: 1px; }
 /* With no toolbar, the top corner touches the window buttons, so it takes
@@ -101,9 +103,9 @@ export const CSS = `
 #dockdragon-dock[position="right"]::before,
 #dockdragon-dock[position="right"]::after { right: calc(100% + 1px); }
 
-#dockdragon-dock[position="left"]::before { border-top-left-radius: var(--dd-radius); clip-path: inset(0 0 0 -1px); }
+#dockdragon-dock[position="left"]::before { border-top-left-radius: var(--dd-radius-top); clip-path: inset(0 0 0 -1px); }
 #dockdragon-dock[position="left"]::after { border-bottom-left-radius: var(--dd-radius); clip-path: inset(0 0 -1px -1px); }
-#dockdragon-dock[position="right"]::before { border-top-right-radius: var(--dd-radius); clip-path: inset(0 -1px 0 0); }
+#dockdragon-dock[position="right"]::before { border-top-right-radius: var(--dd-radius-top); clip-path: inset(0 -1px 0 0); }
 #dockdragon-dock[position="right"]::after { border-bottom-right-radius: var(--dd-radius); clip-path: inset(0 -1px -1px 0); }
 
 /* Window buttons (close / maximize / minimize), stacked at the top */
@@ -435,6 +437,8 @@ export const CSS = `
 }
 /* space between the number and the up/down buttons */
 #dd-pin input[type="number"] { padding-inline-end: 10px; }
+#dd-pin .dd-inline { display: flex; align-items: center; gap: 10px; }
+#dd-pin .dd-inline input { flex: 1; min-width: 0; width: auto; }
 #dd-pin input[type="text"]:focus, #dd-pin input[type="number"]:focus, #dd-pin select:focus {
   outline: 2px solid var(--focus-outline-color, #0061e0);
   outline-offset: -1px;

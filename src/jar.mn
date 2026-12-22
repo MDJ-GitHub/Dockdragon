@@ -1,0 +1,6 @@
+browser.jar:
+    content/browser/dockdragon-hub/index.html (hub/index.html)
+    content/browser/dockdragon-hub/emailclient.js (hub/emailclient.js)
+    content/browser/dockdragon-hub/emailclient.css (hub/emailclient.css)
+    content/browser/dockdragon-hub/bridge.js (hub/bridge.js)
+    content/browser/dockdragon-hub/emailclienticon.png (hub/emailclienticon.png)

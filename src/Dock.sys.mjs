@@ -78,6 +78,15 @@ const MENU_GLYPHS = {
   autoHide: `<rect x='2' y='2.5' width='12' height='11' rx='1.8' ${STROKE}/><path d='M6 2.5v11' ${STROKE}/><path d='M11 6L9 8l2 2' ${STROKE}/>`,
   // app tile with an unread dot
   badge: `<rect x='2' y='4.5' width='9' height='9' rx='2' ${STROKE}/><circle cx='12' cy='4' r='2.5' fill='currentColor'/>`,
+  // stack of disks (Manage Dock Data)
+  manageData: `<ellipse cx='8' cy='4' rx='5.5' ry='2' ${STROKE}/><path d='M2.5 4v8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2' ${STROKE}/>`,
+  // tray with an arrow out of it / into it (Export / Import Data)
+  exportSettings: `<path d='M2.5 9.5v3.2c0 .5.4.8.8.8h9.4c.4 0 .8-.3.8-.8V9.5' ${STROKE}/><path d='M8 10V2.5M5.2 5.2L8 2.5l2.8 2.7' ${STROKE}/>`,
+  importSettings: `<path d='M2.5 9.5v3.2c0 .5.4.8.8.8h9.4c.4 0 .8-.3.8-.8V9.5' ${STROKE}/><path d='M8 2.5V10M5.2 7.3L8 10l2.8-2.7' ${STROKE}/>`,
+  // window with a bar chart (Task Manager)
+  taskManager: `<rect x='2' y='2.5' width='12' height='11' rx='1.8' ${STROKE}/><path d='M5.2 11V8.5M8 11V5.5M10.8 11V7.2' ${STROKE}/>`,
+  // bell with a slash (Do Not Disturb)
+  dnd: `<path d='M4.5 11V7.2a3.5 3.5 0 0 1 7 0V11l1 1.2h-9z' ${STROKE}/><path d='M6.8 13.8h2.4' ${STROKE}/><path d='M2.5 2.5l11 11' ${STROKE}/>`,
   // on/off switch (Enable / Disable apps; the power symbol stays for Quit)
   toggle: `<rect x='1.5' y='4.5' width='13' height='7' rx='3.5' ${STROKE}/><circle cx='11' cy='8' r='1.8' fill='currentColor'/>`,
 };
@@ -247,6 +256,24 @@ export const Dock = {
     const footer = el("div", { id: "dd-footer" });
     const main = el("div", { id: "dd-main" }, [list, footer]);
     dock.append(controls, main);
+    // Scroll buttons, drag to reorder, hold a file over an app (DockList.sys.mjs).
+    try {
+      ChromeUtils.importESModule(
+        "resource:///modules/dockdragon/DockList.sys.mjs"
+      ).DockList.attach(win, {
+        main,
+        list,
+        reorder: ids => Store.reorder(ids),
+        openApp: id => {
+          const app = Store.apps.find(a => a.id === id);
+          if (app && !app.disabled && apps.activeAppId() !== id) {
+            apps.open(app).catch(e => console.error("[Dockdragon] open failed", e));
+          }
+        },
+      });
+    } catch (e) {
+      console.error("[Dockdragon] dock list extras unavailable", e);
+    }
 
     // ---- Right-click menu for dock apps ----
     let menuApp = null;
@@ -431,7 +458,7 @@ export const Dock = {
       );
     };
     // Hide: off the dock, but the app keeps running. Show it again from the
-    // "Dock Apps" button or the Hide/Show submenu of the dock menu.
+    // "Show/Hide Dock Apps" button or the Hide/Show submenu of the dock menu.
     const setAppShown = async (app, shown) => {
       if (!shown && apps.activeAppId() === app.id) {
         apps.leave();
@@ -449,6 +476,26 @@ export const Dock = {
         await apps
           .launch(app)
           .catch(e => console.error("[Dockdragon] launch failed", e));
+      }
+    };
+    // After an import: stop the apps that are gone (their sessions are wiped)
+    // and start the others again from the new list.
+    const applyImportedApps = async dropped => {
+      if (apps.activeAppId()) {
+        apps.leave();
+      }
+      for (const app of dropped) {
+        apps.close(app.id);
+        Compat.removeContainer(app.userContextId);
+      }
+      for (const app of Store.apps.slice()) {
+        apps.close(app.id);
+        if (!app.disabled) {
+          await apps
+            .launch(app)
+            .catch(e => console.error("[Dockdragon] launch failed", e));
+          await new Promise(resolve => win.setTimeout(resolve, 300));
+        }
       }
     };
     // Reset: as if the app was removed and added again (new empty session).
@@ -614,7 +661,7 @@ export const Dock = {
         [icon]
       );
     };
-    const appsButton = footButton("Dock Apps", GLYPHS.apps);
+    const appsButton = footButton("Show/Hide Dock Apps", GLYPHS.apps);
     const optionsButton = footButton("Dockdragon Options", GLYPHS.options);
     const firefoxButton = footButton("Firefox Menu", GLYPHS.firefox);
     footer.append(appsButton, optionsButton, firefoxButton);
@@ -773,6 +820,45 @@ export const Dock = {
       const badgesItem = tickItem("Show Unread Badges", "badge", () =>
         Store.setSetting("showBadges", !Store.settings.showBadges)
       );
+      // Do Not Disturb lives in its own module (DoNotDisturb.sys.mjs); this item
+      // and its two lines in the popupshowing handler are the only hooks.
+      const dnd = () =>
+        ChromeUtils.importESModule(
+          "resource:///modules/dockdragon/DoNotDisturb.sys.mjs"
+        ).DoNotDisturb;
+      try {
+        dnd().init(); // brings a saved Do Not Disturb back after a restart
+      } catch (e) {
+        console.error("[Dockdragon] Do Not Disturb unavailable", e);
+      }
+      const dndItem = tickItem("Do Not Disturb", "dnd", () => {
+        try {
+          dnd().toggle(win);
+        } catch (e) {
+          console.error("[Dockdragon] Do Not Disturb failed", e);
+        }
+      });
+      // Opens Firefox's own task manager (about:processes), or goes to it if it
+      // is already open.
+      const taskManagerItem = xul("menuitem", {
+        label: "Task Manager",
+        ...iconAttrs("taskManager", "menuitem-iconic"),
+      });
+      taskManagerItem.addEventListener("command", () => {
+        try {
+          const url = "about:processes";
+          const open = Array.from(win.gBrowser.tabs).find(
+            tab => tab.linkedBrowser?.currentURI?.spec === url
+          );
+          if (open) {
+            win.gBrowser.selectedTab = open;
+          } else {
+            win.openTrustedLinkIn(url, "tab");
+          }
+        } catch (e) {
+          console.error("[Dockdragon] Task Manager failed", e);
+        }
+      });
       // Rocket icon like the other menu icons; the tick (acceltext) is at the far right.
       const autostartItem = xul("menuitem", {
         label: "Start with Windows",
@@ -791,21 +877,36 @@ export const Dock = {
           Tray.setAutostart(!on);
         }
       });
-      const resetDockItem = xul("menuitem", {
-        label: "Reset Dock Settings",
-        ...iconAttrs("reset", "menuitem-iconic"),
+      // Everything Dockdragon keeps goes to / comes from one file
+      // (SettingsTransfer.sys.mjs).
+      const transfer = () =>
+        ChromeUtils.importESModule(
+          "resource:///modules/dockdragon/SettingsTransfer.sys.mjs"
+        ).SettingsTransfer;
+      const dataItem = (label, glyph, action) => {
+        const item = xul("menuitem", { label, ...iconAttrs(glyph, "menuitem-iconic") });
+        item.addEventListener("command", () => {
+          try {
+            action();
+          } catch (e) {
+            console.error(`[Dockdragon] ${label} unavailable`, e);
+          }
+        });
+        return item;
+      };
+      const manageDataMenu = xul("menu", {
+        label: "Manage Dock Data",
+        ...iconAttrs("manageData", "menu-iconic"),
       });
-      resetDockItem.addEventListener("command", () => {
-        if (
-          confirmAction(
-            "Reset Dock Settings",
-            "Reset the dock's size, position, icon size, auto hide, badges and toolbar options to their defaults?\n\nYour dock apps and their data are not touched.",
-            "Reset"
-          )
-        ) {
-          Store.resetSettings();
-        }
-      });
+      const manageDataPopup = xul("menupopup");
+      manageDataPopup.append(
+        dataItem("Import data", "importSettings", () =>
+          transfer().importSettings(win, { applyApps: applyImportedApps })
+        ),
+        dataItem("Export data", "exportSettings", () => transfer().exportSettings(win)),
+        dataItem("Reset dock settings", "reset", () => transfer().resetSettings(win))
+      );
+      manageDataMenu.append(manageDataPopup);
       const quitItem = xul("menuitem", {
         label: "Quit Dockdragon",
         ...iconAttrs("power", "menuitem-iconic"),
@@ -832,10 +933,15 @@ export const Dock = {
         "positionLeft"
       );
       const iconMenu = radioSubmenu("Icon Size", "iconSize", SIZE_CHOICES, "iconSize");
+      // The separator that closes the optional features' section (Power Sleep,
+      // ad blocker, VPN); they are inserted in front of it, each section being
+      // opened by one separator of its own.
+      const lastSeparator = xul("menuseparator");
       popup.append(
         reloadItem,
         toolbarItem,
         autoHideItem,
+        dndItem,
         badgesItem,
         xul("menuseparator"),
         appChecklist(
@@ -856,9 +962,10 @@ export const Dock = {
         sizeMenu.submenu,
         positionMenu.submenu,
         iconMenu.submenu,
-        xul("menuseparator"),
+        lastSeparator,
+        manageDataMenu,
         autostartItem,
-        resetDockItem,
+        taskManagerItem,
         quitItem
       );
       // Optional features (Power Sleep, ad blocker...) add their own menu
@@ -867,7 +974,7 @@ export const Dock = {
       try {
         ChromeUtils.importESModule(
           "resource:///modules/dockdragon/Features.sys.mjs"
-        ).Features.addMenus(win, popup, autostartItem.previousElementSibling);
+        ).Features.addMenus(win, popup, lastSeparator);
       } catch (e) {
         console.error("[Dockdragon] optional features menu unavailable", e);
       }
@@ -888,6 +995,12 @@ export const Dock = {
         const setTick = (item, on) => item.setAttribute("acceltext", on ? "\u2713" : "");
         setTick(autoHideItem, Store.settings.autoHide);
         setTick(badgesItem, Store.settings.showBadges);
+        try {
+          setTick(dndItem, dnd().isOn());
+          dndItem.setAttribute("label", dnd().label());
+        } catch (e) {
+          console.error("[Dockdragon] Do Not Disturb state unavailable", e);
+        }
         // read fresh each time, so a change made in the tray shows here too
         setTick(autostartItem, Tray.isAutostart());
         sizeMenu.refresh();
