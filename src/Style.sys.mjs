@@ -17,6 +17,8 @@ export const CSS = `
   --dd-ink: var(--dd-fg, light-dark(#15141a, #fbfbfe));
 
   position: relative;
+  /* Cover the 1px line under the toolbar where it runs over the dock */
+  margin-top: -1px;
   /* Must sit above the page so the corner pieces are not hidden by it
      (raised further at runtime if Firefox stacks the page higher). */
   z-index: 5;
@@ -81,9 +83,10 @@ export const CSS = `
    next to the curve. */
 /* The top corner starts --dd-lift above the dock so its fill also covers the
    1px line that runs along the top of the page, which used to stay visible
-   over the curve. Set --dd-lift to 0px to go back to the old position. */
+   over the curve. The dock itself now does this
+   (margin-top above), so the lift is 0. */
 #dockdragon-dock::before {
-  --dd-lift: 1px;
+  --dd-lift: 0px;
   top: calc(var(--dd-lift) * -1);
   width: var(--dd-radius-top);
   height: calc(var(--dd-radius-top) + var(--dd-lift));

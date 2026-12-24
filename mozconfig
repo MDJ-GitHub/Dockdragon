@@ -3,3 +3,7 @@ ac_add_options --disable-tests
 ac_add_options --disable-crashreporter
 ac_add_options --disable-updater
 mk_add_options MOZ_OBJDIR=C:/ddobj
+ac_add_options --with-branding=browser/branding/dockdragon
+ac_add_options --with-app-name=dockdragon
+ac_add_options --with-app-basename=Dockdragon
+ac_add_options MOZ_APP_REMOTINGNAME=Dockdragon

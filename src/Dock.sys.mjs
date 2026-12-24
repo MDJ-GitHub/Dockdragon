@@ -1212,10 +1212,20 @@ export const Dock = {
     const samplePaintedColor = () => {
       try {
         const r = dock.getBoundingClientRect();
-        const x = Math.floor(r.left + r.width / 2);
+        let x = Math.floor(r.left + r.width / 2);
         const y = Math.floor(r.top) - 3;
         if (r.width < 2 || y < 0) {
           return null;
+        }
+        // Never read from the window buttons: their hover colour (red on
+        // close) would paint the whole dock. Sample just beside them.
+        for (const box of doc.querySelectorAll(".titlebar-buttonbox-container")) {
+          const b = box.getBoundingClientRect();
+          if (b.width && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) {
+            x = Math.floor(
+              Store.settings.dockPosition === "right" ? b.left - 3 : b.right + 3
+            );
+          }
         }
         const canvas = doc.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
         canvas.width = 1;
@@ -1331,6 +1341,15 @@ export const Dock = {
     });
     win.addEventListener("unload", stopWatchingTabs, { once: true });
     win.addEventListener("focus", scheduleTheme);
+    // Entering or leaving a dock app shows / hides the toolbar, which changes
+    // the colour above the dock: read it again as soon as it has been drawn.
+    const chromeWatcher = new win.MutationObserver(() => {
+      win.requestAnimationFrame(() => win.requestAnimationFrame(applyTheme));
+      scheduleTheme();
+    });
+    chromeWatcher.observe(root, {
+      attributeFilter: ["dockdragon-hide-toolbar", "dockdragon-hide-navbar"],
+    });
     win.addEventListener(
       "unload",
       () => {
@@ -1341,6 +1360,7 @@ export const Dock = {
         colorScheme.removeEventListener("change", scheduleTheme);
         win.removeEventListener("focus", scheduleTheme);
         rootWatcher.disconnect();
+        chromeWatcher.disconnect();
       },
       { once: true }
     );
