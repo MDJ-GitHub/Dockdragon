@@ -392,7 +392,7 @@ body.bgon .fdw:hover,body.bgon .cvu .ev:hover{background:color-mix(in srgb,var(-
 
 /* credentials card: providers on the left, the inputs of the selected one on the right */
 .crc{width:min(780px,calc(100vw - 28px))}
-.crc .wlh .crsw{margin-left:auto;margin-right:8px}
+.crhd{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .crsw{display:inline-flex;align-items:center;gap:8px;font-size:12.5px}
 .crsw span{opacity:.55}.crsw span.on{opacity:1;font-weight:600}
 .crsw button{position:relative;width:42px;height:24px;border-radius:999px;border:1px solid var(--bd);background:var(--bg);padding:0;cursor:pointer}
@@ -854,3 +854,7 @@ body.bgon:not(.fr) .pane.two{background:none}
   transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s linear .24s}
 #addm.in{visibility:visible;opacity:1;pointer-events:auto;transform:none;transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s}
 @media (prefers-reduced-motion:reduce){#addm{transition-duration:.01s!important}}
+
+/* ---- welcome card: never scrolls; wlFit() in emailclient.js shrinks it to fit a small window ---- */
+.pc.wlc{overflow:hidden;max-height:none}
+.wlc::before{inset:0}

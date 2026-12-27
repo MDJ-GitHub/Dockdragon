@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Page</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='white' stroke-linecap='round'%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='8' stroke-width='2.4'/%3E%3Cpath d='M16 9v14M9 16h14' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="newpage.css">
+</head>
+<body>
+  <div id="bg"></div>
+  <div id="scrim"></div>
+
+  <main>
+    <div class="top">
+      <header class="bar-row">
+      <form id="searchForm" class="bar glow" autocomplete="off">
+        <input id="q" type="text" placeholder="Search or type a URL" aria-label="Search" spellcheck="false">
+        <span class="sep" aria-hidden="true"></span>
+        <div class="dd" id="aiDd" title="AI assistant"></div>
+        <button type="button" id="aiGo" aria-label="Ask AI" title="Ask AI (Ctrl+Enter)">
+          <svg viewBox="0 0 24 24"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 15v5M16.5 17.5h5"/></svg>
+        </button>
+        <span class="sep" aria-hidden="true"></span>
+        <div class="dd" id="engineDd" data-align="right" title="Search engine"></div>
+        <div class="tools">
+          <button type="button" id="image" aria-label="Image search" title="Image search with the selected engine">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-8 9"/></svg>
+          </button>
+        </div>
+        <button type="submit" id="go" aria-label="Search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <div id="sugg"></div>
+      </form>
+      <button id="focusBtn" class="gear" aria-label="Hide everything" aria-pressed="false" title="Hide everything">
+        <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button id="pinsBtn" class="gear" aria-label="Pinned news" title="Pinned news">
+        <svg viewBox="0 0 24 24"><path d="M8 3h8l-1 7 3 4H6l3-4zM12 14v7"/></svg>
+      </button>
+      <button id="settingsBtn" class="gear" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      </button>
+    </header>
+      <div class="meta">
+        <div id="todayStrip" class="today-strip" aria-label="Today"></div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <aside class="side">
+        <article id="cal" class="card cal" aria-label="Calendar"></article>
+        <article id="todo" class="card todo" aria-label="To-do list">
+          <div class="todo-head"><strong>To-do</strong><span id="todoCount"></span><button type="button" id="todoClear">Clear done</button></div>
+          <form id="todoForm" autocomplete="off">
+            <input id="todoInput" type="text" maxlength="120" placeholder="Add a task" aria-label="New task">
+            <button type="submit" aria-label="Add task">+</button>
+          </form>
+          <ul id="todoList"></ul>
+        </article>
+        <article id="quote" class="card quote" aria-label="Quote of the day">
+          <div class="quote-label">Quote of the day</div>
+          <blockquote id="quoteText"></blockquote>
+          <cite id="quoteBy"></cite>
+        </article>
+      </aside>
+      <div class="panels">
+        <section id="onboard" class="card onboard" aria-label="Choose your interests" hidden>
+          <div class="ob-head">
+            <h2 id="obTitle">What are you into?</h2>
+            <p id="obSub"></p>
+            <nav class="ob-tabs">
+              <button type="button" data-tab="global">Interests</button>
+              <button type="button" data-tab="youtube">YouTube</button>
+              <button type="button" data-tab="rss">Custom RSS</button>
+              <button type="button" data-tab="visuals">Visuals</button>
+              <button type="button" data-tab="advanced">Advanced</button>
+            </nav>
+          </div>
+          <div id="obBody" class="ob-body"></div>
+          <div id="obYoutube" class="ob-pane yt-cols" hidden>
+            <ul id="ytMine"></ul>
+            <div class="yt-find">
+              <form id="ytForm" class="ob-add" autocomplete="off">
+                <input id="ytInput" type="search" placeholder="YouTuber or video name" aria-label="Search YouTube">
+                <button type="submit" class="btn">Search</button>
+              </form>
+              <p id="ytMsg" class="hint" role="status"></p>
+              <ul id="ytList"></ul>
+            </div>
+          </div>
+          <div id="obRss" class="ob-pane" hidden>
+            <form id="feedForm" class="ob-add" autocomplete="off">
+              <input id="feedInput" type="text" placeholder="https://example.com/feed.xml" aria-label="Feed address" spellcheck="false">
+              <button type="submit" class="btn">Add</button>
+            </form>
+            <p id="feedMsg" class="hint" role="status"></p>
+            <ul id="feedList"></ul>
+          </div>
+          <div id="obVisuals" class="ob-pane ob-settings" hidden>
+            <div class="set-card"><h3>🎨 Look</h3>
+              <label>Theme
+      <select id="sTheme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+              <label class="check"><input type="checkbox" id="sBlur"> Frosted-glass blur behind the cards (turn it off if you see seams or glitches)</label>
+              <label class="check"><input type="checkbox" id="sIntro"> Start animation when the page opens</label>
+            </div>
+            <div class="set-card"><h3>🖼️ Wallpaper</h3>
+              <label>Background pictures
+      <select id="sBg">
+        <option value="nature">Nature</option>
+        <option value="games">Games</option>
+        <option value="space">Space</option>
+        <option value="city">City</option>
+        <option value="abstract">Abstract</option>
+        <option value="anime">Anime</option>
+        <option value="plain">Plain color (no pictures)</option>
+      </select>
+    </label>
+              <label>Wallpaper changes
+      <select id="sBgMode">
+        <option value="daily">One picture per day</option>
+        <option value="random">Random picture, from several per day</option>
+      </select>
+    </label>
+              <label>Pictures per day (random mode)
+      <input id="sBgCount" type="number" min="2" max="20" step="1">
+    </label>
+            </div>
+            <div class="set-card"><h3>📰 News cards</h3>
+              <label>Rows of news cards
+      <select id="sRows">
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+      </select>
+    </label>
+              <label class="check"><input type="checkbox" id="sCardAuto"> Automatic card width</label>
+              <label>Width of news cards: <output id="sCardWOut"></output>
+      <input id="sCardW" type="range" min="180" max="520" step="10">
+    </label>
+              <label>Auto-scroll the news every (seconds, 0 = off)
+      <input id="sScroll" type="number" min="0" max="120" step="1">
+    </label>
+            </div>
+            <div class="set-card"><h3>🪟 Transparency</h3>
+              <label class="check"><input type="checkbox" id="sGlassAuto"> Default transparency for the search bar and side cards</label>
+              <label>Opacity of the search bar, calendar, to-do and quote: <output id="sGlassOut"></output>
+      <input id="sGlass" type="range" min="5" max="90" step="1">
+    </label>
+            </div>
+          </div>
+          <div id="obAdvanced" class="ob-pane ob-settings" hidden>
+            <div class="set-card"><h3>🔄 Fresh news</h3>
+              <label>Refresh news in the background every (minutes, 0 = off)
+                <input id="sBack" type="number" min="0" max="1440" step="1">
+              </label>
+              <label>New stories to retrieve each refresh
+                <input id="sBackCount" type="number" min="10" max="600" step="10">
+              </label>
+              <label>Stories to hold at once (the oldest are removed)
+                <input id="sBackKeep" type="number" min="20" max="1000" step="10">
+              </label>
+              <label>Largest picture to save (KB)
+                <input id="sBackPic" type="number" min="100" max="5120" step="100">
+              </label>
+              <label class="check"><input type="checkbox" id="sFindImg"> Find pictures for stories that have none</label>
+            </div>
+            <div class="set-card"><h3>📅 Calendar &amp; region</h3>
+              <label>Country for holidays and local news (2-letter code, empty = detect automatically)
+      <input id="sCountry" type="text" maxlength="2" placeholder="auto">
+    </label>
+              <label>Google Calendar secret iCal address
+      <input id="sGcal" type="url" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics">
+    </label>
+            </div>
+            <div class="set-card"><h3>🔗 Links</h3>
+              <label class="check"><input type="checkbox" id="sNewTab"> Open results in a new tab</label>
+            </div>
+          </div>
+          <div class="ob-foot">
+            <span id="obCount"></span>
+            <button type="button" id="obAll" class="btn">Select all</button>
+            <button type="button" id="obNone" class="btn">Clear</button>
+            <button type="button" id="obCancel" class="btn" hidden>Cancel</button>
+            <button type="button" id="obDone" class="btn primary">Show my news</button>
+            <button type="button" id="obNext" class="btn">Next</button>
+          </div>
+        </section>
+        <section id="grid" class="grid" aria-label="News"></section>
+      </div>
+    </div>
+  </main>
+
+
+  <dialog id="dayDlg">
+    <h2 id="dayTitle"></h2>
+    <ul id="dayList"></ul>
+    <form id="dayForm" autocomplete="off">
+      <input id="dayInput" type="text" maxlength="80" placeholder="Add an event (start with an emoji to pick its icon)" aria-label="New event">
+      <button type="submit">Add</button>
+    </form>
+    <button type="button" id="dayClose">Done</button>
+  </dialog>
+
+  <dialog id="pinsDlg">
+    <h2>Pinned news</h2>
+    <p id="pinsNone" class="hint">Nothing pinned yet. Use the pin on a news card.</p>
+    <div id="pinsList"></div>
+    <button type="button" id="pinsClose">Done</button>
+  </dialog>
+
+  <div id="toast" role="status"></div>
+  <script type="module" src="newpage.js"></script>
+</body>
+</html>

@@ -367,27 +367,19 @@ function watchProtection(win) {
 
 // ---- Dialogs ----------------------------------------------------------------
 
-function askMinutes(win, text, current) {
-  const input = { value: String(current) };
-  let message = text;
-  for (;;) {
-    const ok = Services.prompt.prompt(
-      win,
-      "Power Sleep",
-      message,
-      input,
-      null,
-      { value: false }
-    );
-    if (!ok) {
-      return null;
-    }
-    const value = input.value.trim();
-    if (/^\d{1,5}$/.test(value) && Number(value) >= 1) {
-      return Number(value);
-    }
-    message = text + "\n\nEnter a whole number of minutes, 1 or more.";
-  }
+// Dockdragon's minutes card (the one Do not Disturb uses), loaded on first use.
+// Resolves with the number, or null when cancelled.
+async function askMinutes(win, title, sub, current) {
+  const { DoNotDisturb } = ChromeUtils.importESModule(
+    "resource:///modules/dockdragon/DoNotDisturb.sys.mjs"
+  );
+  const choice = await DoNotDisturb.askDuration(win, {
+    title,
+    sub,
+    forever: false,
+    initial: current,
+  });
+  return choice?.minutes ?? null;
 }
 
 // The list editor lives in SiteListDialog.sys.mjs (shared with the ad blocker).
@@ -531,20 +523,22 @@ export const PowerSleep = {
     );
     sub.append(xul("menuseparator"));
 
-    const tabsTimeout = plain("", () => {
-      const minutes = askMinutes(
+    const tabsTimeout = plain("", async () => {
+      const minutes = await askMinutes(
         win,
-        "Minutes a tab can stay unused before it goes to sleep:",
+        "Tab sleep timer",
+        "Minutes a tab can stay unused before it goes to sleep.",
         prefs.get("tabsMinutes")
       );
       if (minutes) {
         prefs.set("tabsMinutes", minutes);
       }
     });
-    const dockTimeout = plain("", () => {
-      const minutes = askMinutes(
+    const dockTimeout = plain("", async () => {
+      const minutes = await askMinutes(
         win,
-        "Minutes a dock app can stay unused before it goes to sleep (used when \"Use global timer for dock apps\" is on):",
+        "Dock app sleep timer",
+        "Minutes a dock app can stay unused before it sleeps (with the global timer on).",
         prefs.get("dockMinutes")
       );
       if (minutes) {

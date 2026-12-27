@@ -22,6 +22,13 @@ const mask = body =>
   "\")";
 
 const STATES = {
+  muted: {
+    color: "#6b7280",
+    text: " (muted)",
+    glyph: mask(
+      "<path d='M8 2a4 4 0 0 0-4 4v3L2.8 11.5h10.4L12 9V6a4 4 0 0 0-4-4zM6.6 12.8a1.5 1.5 0 0 0 2.8 0z' fill='black'/><path d='M2 2l12 12' stroke='black' stroke-width='1.8' stroke-linecap='round'/>"
+    ),
+  },
   sleeping: {
     color: "#5e60ce",
     text: " (sleeping)",
@@ -154,7 +161,13 @@ export const DockStatus = {
           }
         }
         for (const button of list.querySelectorAll(".dd-app")) {
-          paint(doc, button, stateOf(win, tabs.get(button.dataset.appId)));
+          let state = stateOf(win, tabs.get(button.dataset.appId));
+          // Mute.sys.mjs's list; a load problem still shows first.
+          const muted = Services.prefs.getStringPref("dockdragon.mute.apps", "");
+          if ((!state || state === "sleeping") && muted.includes(JSON.stringify(button.dataset.appId))) {
+            state = "muted";
+          }
+          paint(doc, button, state);
         }
       } catch (e) {
         console.error("[Dockdragon] status badges failed", e);
@@ -184,6 +197,7 @@ export const DockStatus = {
       "SSTabRestored",
     ];
     const container = win.gBrowser.tabContainer;
+    Services.prefs.addObserver("dockdragon.mute.apps", schedule);
     for (const type of events) {
       container.addEventListener(type, schedule);
     }
@@ -200,6 +214,7 @@ export const DockStatus = {
         win.removeEventListener("online", schedule);
         win.removeEventListener("offline", schedule);
         win.clearInterval(poll);
+        Services.prefs.removeObserver("dockdragon.mute.apps", schedule);
         observer?.disconnect();
       },
       { once: true }

@@ -5,6 +5,8 @@ import { IconFinder } from "resource:///modules/dockdragon/IconFinder.sys.mjs";
 import { CSS } from "resource:///modules/dockdragon/Style.sys.mjs";
 import { PinDialog } from "resource:///modules/dockdragon/PinDialog.sys.mjs";
 import { Store } from "resource:///modules/dockdragon/Store.sys.mjs";
+import { Mute } from "resource:///modules/dockdragon/Mute.sys.mjs";
+import { UnreadReminder } from "resource:///modules/dockdragon/UnreadReminder.sys.mjs";
 import { Tray } from "resource:///modules/dockdragon/Tray.sys.mjs";
 
 const LETTER_COLORS = [
@@ -82,10 +84,14 @@ const MENU_GLYPHS = {
   manageData: `<ellipse cx='8' cy='4' rx='5.5' ry='2' ${STROKE}/><path d='M2.5 4v8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2' ${STROKE}/>`,
   // tray with an arrow out of it / into it (Export / Import Data)
   exportSettings: `<path d='M2.5 9.5v3.2c0 .5.4.8.8.8h9.4c.4 0 .8-.3.8-.8V9.5' ${STROKE}/><path d='M8 10V2.5M5.2 5.2L8 2.5l2.8 2.7' ${STROKE}/>`,
+  // tray with a plus over it (Add Data)
+  addData: `<path d='M2.5 9.5v3.2c0 .5.4.8.8.8h9.4c.4 0 .8-.3.8-.8V9.5' ${STROKE}/><path d='M8 2.5v7.5M4.3 6.2h7.4' ${STROKE}/>`,
   importSettings: `<path d='M2.5 9.5v3.2c0 .5.4.8.8.8h9.4c.4 0 .8-.3.8-.8V9.5' ${STROKE}/><path d='M8 2.5V10M5.2 7.3L8 10l2.8-2.7' ${STROKE}/>`,
   // window with a bar chart (Task Manager)
   taskManager: `<rect x='2' y='2.5' width='12' height='11' rx='1.8' ${STROKE}/><path d='M5.2 11V8.5M8 11V5.5M10.8 11V7.2' ${STROKE}/>`,
-  // bell with a slash (Do Not Disturb)
+  // alarm clock (Unread Reminder)
+  reminder: `<circle cx='8' cy='9' r='5' ${STROKE}/><path d='M8 6.5V9l1.8 1.2M2.2 4.2l2.3-2M13.8 4.2l-2.3-2' ${STROKE}/>`,
+  // bell with a slash (Do Not Disturb, Mute)
   dnd: `<path d='M4.5 11V7.2a3.5 3.5 0 0 1 7 0V11l1 1.2h-9z' ${STROKE}/><path d='M6.8 13.8h2.4' ${STROKE}/><path d='M2.5 2.5l11 11' ${STROKE}/>`,
   // on/off switch (Enable / Disable apps; the power symbol stays for Quit)
   toggle: `<rect x='1.5' y='4.5' width='13' height='7' rx='3.5' ${STROKE}/><circle cx='11' cy='8' r='1.8' fill='currentColor'/>`,
@@ -232,6 +238,7 @@ export const Dock = {
 
     await Store.init();
     await Badges.init();
+    Mute.init();
     if (win.closed || doc.getElementById("dockdragon-dock")) {
       return;
     }
@@ -303,6 +310,16 @@ export const Dock = {
       label: "Reset",
       ...iconAttrs("reset", "menuitem-iconic"),
     });
+    // Mute / Unmute: no notifications from this app (Mute.sys.mjs)
+    const muteItem = xul("menuitem", {
+      label: "Mute",
+      ...iconAttrs("dnd", "menuitem-iconic"),
+    });
+    muteItem.addEventListener("command", () => {
+      if (menuApp) {
+        Mute.set(menuApp.id, !Mute.isMuted(menuApp.id));
+      }
+    });
     // Back / Forward / Reload sit in one row of icon buttons (CSS: dd-nav)
     const navRow = xul("menugroup", { class: "dd-nav" });
     const navButton = (label, glyph) =>
@@ -323,6 +340,7 @@ export const Dock = {
       xul("menuseparator"),
       editItem,
       settingsItem,
+      muteItem,
       hideItem,
       disableItem,
       resetItem,
@@ -347,6 +365,7 @@ export const Dock = {
       setDisabled(appReloadItem, !browser);
       setDisabled(originReloadItem, !browser);
       setDisabled(settingsItem, !browser);
+      muteItem.setAttribute("label", menuApp && Mute.isMuted(menuApp.id) ? "Unmute" : "Mute");
       const off = !!menuApp?.disabled;
       disableItem.setAttribute("label", off ? "Enable" : "Disable");
     });
@@ -490,6 +509,17 @@ export const Dock = {
       }
       for (const app of Store.apps.slice()) {
         apps.close(app.id);
+        if (!app.disabled) {
+          await apps
+            .launch(app)
+            .catch(e => console.error("[Dockdragon] launch failed", e));
+          await new Promise(resolve => win.setTimeout(resolve, 300));
+        }
+      }
+    };
+    // After "Add data": start the new apps only.
+    const launchAddedApps = async added => {
+      for (const app of added) {
         if (!app.disabled) {
           await apps
             .launch(app)
@@ -831,12 +861,17 @@ export const Dock = {
       } catch (e) {
         console.error("[Dockdragon] Do Not Disturb unavailable", e);
       }
-      const dndItem = tickItem("Do Not Disturb", "dnd", () => {
+      const dndItem = tickItem("Do not Disturb", "dnd", () => {
         try {
           dnd().toggle(win);
         } catch (e) {
           console.error("[Dockdragon] Do Not Disturb failed", e);
         }
+      });
+      // Unread Reminder (UnreadReminder.sys.mjs), under Do not Disturb.
+      UnreadReminder.init();
+      const reminderItem = tickItem("Unread Reminder", "reminder", () => {
+        UnreadReminder.toggle(win).catch(e => console.error("[Dockdragon] Unread Reminder", e));
       });
       // Opens Firefox's own task manager (about:processes), or goes to it if it
       // is already open.
@@ -900,6 +935,9 @@ export const Dock = {
       });
       const manageDataPopup = xul("menupopup");
       manageDataPopup.append(
+        dataItem("Add data", "addData", () =>
+          transfer().addData(win, { launchApps: launchAddedApps })
+        ),
         dataItem("Import data", "importSettings", () =>
           transfer().importSettings(win, { applyApps: applyImportedApps })
         ),
@@ -942,6 +980,7 @@ export const Dock = {
         toolbarItem,
         autoHideItem,
         dndItem,
+        reminderItem,
         badgesItem,
         xul("menuseparator"),
         appChecklist(
@@ -1001,6 +1040,8 @@ export const Dock = {
         } catch (e) {
           console.error("[Dockdragon] Do Not Disturb state unavailable", e);
         }
+        setTick(reminderItem, UnreadReminder.isOn());
+        reminderItem.setAttribute("label", UnreadReminder.label());
         // read fresh each time, so a change made in the tray shows here too
         setTick(autostartItem, Tray.isAutostart());
         sizeMenu.refresh();

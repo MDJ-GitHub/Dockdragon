@@ -251,7 +251,7 @@ All in `DockList.sys.mjs`; Dock.sys.mjs only calls `DockList.attach(...)` once
 - The list gets its own scroll area (`#dd-scrollwrap`) created by the module;
   `Style.sys.mjs` is untouched.
 
-## Manage Dock Data (Import data, Export data, Reset dock settings)
+## Manage Dock Data (Add data, Import data, Export data, Reset dock settings)
 
 Dock options menu, submenu "Manage Dock Data". Code: `SettingsTransfer.sys.mjs`
 (plus `Store.reorder` / `Store.replaceAll`). One JSON file holds the dock
@@ -262,6 +262,12 @@ timers, ticked boxes), "Start with Windows", and the ad blocker's custom rules
 file and the site rules file. Not included: logins, cookies and site data of
 the apps (imported apps start signed out), the ad blocker's downloaded lists,
 and the temporary Do Not Disturb time.
+
+Add data takes the same file and only adds: sites missing from the ad blocker's
+and the VPN's specific and exception lists, and dock apps that are not in the
+dock yet (same id, or same address counted one for one, so a second account of a
+site is still added). It asks first and changes nothing else. The Hub is not
+added; its own option switches it.
 
 Import asks first, then replaces everything. An app that is in both keeps its
 logins; apps not in the file are removed with theirs. Every value is checked:
@@ -285,3 +291,19 @@ dock status badges). `Dock.sys.mjs` has two hooks into it (`Features.addMenus`,
 ## Dockdragon Hub (built-in)
 
 Build the engine with `powershell -ExecutionPolicy Bypass -File tools\build-mailcore.ps1`, then `tools\sync.ps1` and `./mach build`. Tick it under Dockdragon Options > Built-in Dock Apps. Mail data is in `<profile>\dockdragon-hub`.
+
+## New tab page
+
+The page in `src/newtab/` opens in new tabs, and in new windows unless you set a
+homepage yourself. Turn it off with the pref `dockdragon.newtab.enabled`.
+
+- `NewTab.sys.mjs` serves it as `resource://dockdragon-newtab/` (an ordinary
+  unprivileged page) and sets it as the new tab address. No Mozilla file is
+  touched.
+- `DockdragonNewTabChild` / `Parent`: feeds and wallpapers are downloaded by the
+  browser (https only, no cookies). `newtab/bridge.js` is the page's side.
+- VPN: these downloads follow the tab rules (one check in `Vpn.sys.mjs`), so
+  they go through the VPN with "all tabs", not with "specific list only".
+- The page's settings, to-dos and events are kept in the browser profile. They
+  are not part of Export data.
+- Dev without building: `node src/newtab/server.js`, then open http://localhost:5173.

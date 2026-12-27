@@ -1,4 +1,8 @@
 browser.jar:
+    content/browser/dockdragon-newtab/index.html (newtab/index.html)
+    content/browser/dockdragon-newtab/newpage.css (newtab/newpage.css)
+    content/browser/dockdragon-newtab/newpage.js (newtab/newpage.js)
+    content/browser/dockdragon-newtab/bridge.js (newtab/bridge.js)
     content/browser/dockdragon-hub/index.html (hub/index.html)
     content/browser/dockdragon-hub/emailclient.js (hub/emailclient.js)
     content/browser/dockdragon-hub/emailclient.css (hub/emailclient.css)

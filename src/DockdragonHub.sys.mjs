@@ -7,6 +7,8 @@ import { clearInterval, setInterval, setTimeout } from "resource://gre/modules/T
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   Badges: "resource:///modules/dockdragon/Badges.sys.mjs",
+  Mute: "resource:///modules/dockdragon/Mute.sys.mjs",
+  HubReminders: "resource:///modules/dockdragon/HubReminders.sys.mjs",
   Store: "resource:///modules/dockdragon/Store.sys.mjs",
   Subprocess: "resource://gre/modules/Subprocess.sys.mjs",
 });
@@ -91,6 +93,9 @@ function openHub() {
 }
 
 function toast(name, title, text) {
+  if (lazy.Mute.isMuted(HUB_ID)) {
+    return;
+  }
   try {
     const alert = Cc["@mozilla.org/alert-notification;1"].createInstance(Ci.nsIAlertNotification);
     alert.init(`dockdragon-hub-${name}`, CONTENT + "emailclienticon.png", title, text, true);
@@ -108,6 +113,10 @@ async function poll() {
   }
   polling = true;
   try {
+    // Browser start: ask for every reminder that is active now, not only the
+    // ones whose half hour has just come.
+    const startup =
+      cursor === null ? JSON.parse(await post(await start(), "calendar_startup", "{}")).result || [] : [];
     const params = JSON.stringify(cursor === null ? {} : { since: cursor });
     const { ok, result } = JSON.parse(await post(await start(), "notify_poll", params));
     if (!ok || !timer) {
@@ -121,9 +130,11 @@ async function poll() {
     for (const mail of result.events) {
       toast(`mail-${mail.id}`, mail.from || mail.account, mail.subject);
     }
-    for (const due of result.calendar || []) {
-      toast(`cal-${due.key}`, due.title, due.message);
-    }
+    lazy.HubReminders.update(
+      lazy.Mute.isMuted(HUB_ID) ? [] : [...startup, ...(result.calendar || [])],
+      async (method, args) => JSON.parse(await post(await start(), method, JSON.stringify(args))),
+      openHub
+    );
   } catch (e) {
     console.warn("[Dockdragon] Hub poll failed", e);
   } finally {
@@ -136,6 +147,7 @@ async function stop() {
   timer = 0;
   cursor = null;
   lazy.Badges.setExternal(HUB_ID, null);
+  lazy.HubReminders.reset();
   const running = await engine?.catch(() => null);
   engine = null;
   running?.proc.kill();

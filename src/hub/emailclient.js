@@ -763,7 +763,7 @@ function calHits(rep,sd,un,d){
 }
 // The days the view needs: the month grid, and today + 2 weeks for "Upcoming".
 function calGrid(){const f=new Date(CAL.y,CAL.m,1),s=addD(f,-((f.getDay()+6)%7));return{s,e:addD(s,42)}}
-function calRange(){const g=calGrid(),t=sod(new Date());return{from:new Date(Math.min(+g.s,+t)),to:new Date(Math.max(+g.e,+addD(t,15)))}}
+function calRange(){const g=calGrid(),t=sod(new Date());return{from:new Date(Math.min(+g.s,+t)),to:new Date(Math.max(+g.e,+addD(t,32)))}}
 // Every occurrence in [from,to): local events are expanded here, account events come expanded.
 function calOcc(from,to){
   const out=[],hide=calHide();
@@ -848,8 +848,8 @@ function calView(){
     up=`<div class="uh"><b>${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b><button class="lnk" data-cn="up">Show upcoming</button><button class="lnk" data-cnew="${CAL.sel}">+ Add here</button></div>`+(os.map(row).join('')||'<div class="empty sm">Nothing planned</div>');
   }else{
     let n=0;up='<div class="uh"><b>Upcoming</b></div>';
-    for(let i=0;i<14&&n<40;i++){const d=addD(today,i),os=calOn(occ,d).filter(o=>o.all||+o.e>=+now||+o.s>=+d&&i>0);if(!os.length)continue;n+=os.length;up+=`<div class="dh">${esc(dl(d))}</div>`+os.map(row).join('')}
-    if(!n)up+='<div class="empty sm">Nothing planned in the next 14 days</div>';
+    for(let i=0;i<=31;i++){const d=addD(today,i),os=calOn(occ,d).filter(o=>o.all||+o.e>=+now||+o.s>=+d&&i>0);if(!os.length)continue;n+=os.length;up+=`<div class="dh">${esc(dl(d))}</div>`+os.map(row).join('')}
+    if(!n)up+='<div class="empty sm">Nothing planned in the next month</div>';
   }
   const err=CAL.err?'<div class="imgbar">The calendar engine is not reachable.</div>':'';
   const sc=rd.scrollTop;
@@ -1956,3 +1956,15 @@ $('#im').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='
   q.addEventListener('blur',()=>setTimeout(()=>{if(!row.contains(document.activeElement))row.classList.remove('sopen')},150));
   soon();
 })();
+
+// ---- welcome card: shrunk as a whole when the window is too low or narrow for it, so it never scrolls ----
+function wlFit(){
+  const c=document.querySelector('#wl .wlc');
+  c.style.zoom='';
+  const z=Math.min(1,(innerHeight-28)/c.offsetHeight,(innerWidth-28)/c.offsetWidth);
+  if(z<1)c.style.zoom=z;
+}
+addEventListener('resize',wlFit);
+new MutationObserver(wlFit).observe(document.querySelector('#wl'),{attributes:true,attributeFilter:['class']});
+document.fonts.ready.then(wlFit);
+wlFit();

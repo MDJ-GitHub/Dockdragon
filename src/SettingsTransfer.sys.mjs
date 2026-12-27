@@ -13,16 +13,21 @@
 // apps (imported apps start signed out), the ad blocker's downloaded lists
 // (they are fetched again), and the temporary Do Not Disturb time.
 //
-// Import replaces what is there, after a question, and checks every value in
+// "Add data" reads the same file but only adds: sites missing from the ad
+// blocker's and the VPN's specific and exception lists, and dock apps that are
+// not in the dock yet. Nothing is changed or removed.
+//
+// Import replaces what is there, after a question. Both check every value in
 // the file: addresses must be web addresses, icons must be images, prefs must
 // be Dockdragon's own.
 //
 // It also holds "Reset dock settings". The only hooks in Dock.sys.mjs are the
-// three items of the "Manage Dock Data" submenu (Import Data, Export Data,
-// Reset Dock Settings).
+// items of the "Manage Dock Data" submenu (Add Data, Import Data, Export
+// Data, Reset Dock Settings).
 
 import { Store } from "resource:///modules/dockdragon/Store.sys.mjs";
 import { Tray } from "resource:///modules/dockdragon/Tray.sys.mjs";
+import { normalizeSite } from "resource:///modules/dockdragon/SiteListDialog.sys.mjs";
 
 const FORMAT = "dockdragon-settings";
 const VERSION = 1;
@@ -31,6 +36,16 @@ const SKIP_PREFS = new Set(["dockdragon.dnd.until"]);
 const MAX_FILE_BYTES = 64 * 1024 * 1024;
 const MAX_TEXT = 512 * 1024; // CSS / JS of one app, a custom rules file
 const MAX_ICON = 4 * 1024 * 1024;
+// The lists "Add data" merges.
+const ADD_LISTS = [
+  ["dockdragon.adblock.specificList", "Ad blocker specific list"],
+  ["dockdragon.adblock.exceptionList", "Ad blocker exception list"],
+  ["dockdragon.vpn.specificList", "VPN specific list"],
+  ["dockdragon.vpn.exceptionList", "VPN exception list"],
+];
+// Apps built into Dockdragon, with the one address each may have. They are
+// switched by their own option, so "Add data" leaves them out.
+const BUILTIN_APPS = new Map([["dockdragon-hub", "resource://dockdragon-hub/index.html"]]);
 const SIZES = ["tiny", "small", "medium", "large", "xlarge", "huge"];
 
 // Files kept next to the profile that are the user's own work.
@@ -128,6 +143,60 @@ export function cleanPrefs(raw) {
   return out;
 }
 
+// A list pref (JSON array of sites) as an array; anything else is empty.
+function parseList(value) {
+  try {
+    const list = JSON.parse(value);
+    return Array.isArray(list) ? list.filter(s => typeof s === "string") : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+// The sites of `incoming` that `current` does not have yet.
+export function newSites(current, incoming) {
+  const have = new Set(current.map(normalizeSite));
+  const out = [];
+  for (const entry of incoming) {
+    const site = normalizeSite(entry);
+    if (site && !have.has(site)) {
+      have.add(site);
+      out.push(site);
+    }
+  }
+  return out;
+}
+
+// The apps of `incoming` that are not in `current`. The same id is the same
+// app. Otherwise apps are matched by address, one for one, so a second account
+// of a site (same address twice in the file, once in the dock) is still added.
+export function missingApps(current, incoming, address = url => url) {
+  const unmatched = new Set(current);
+  const left = [];
+  for (const app of incoming) {
+    const same = current.find(c => c.id === app.id && unmatched.has(c));
+    if (same) {
+      unmatched.delete(same);
+    } else {
+      left.push(app);
+    }
+  }
+  // same name and address first, then the address alone
+  for (const sameName of [true, false]) {
+    for (let i = 0; i < left.length; i++) {
+      const app = left[i];
+      const match = [...unmatched].find(
+        c => address(c.url) === address(app.url) && (!sameName || c.name === app.name)
+      );
+      if (match) {
+        unmatched.delete(match);
+        left.splice(i--, 1);
+      }
+    }
+  }
+  return left;
+}
+
 // Reset Dock Settings puts the options of these features back to their
 // defaults, except what is a list or bookkeeping and not a setting.
 const RESET_BRANCHES = [
@@ -156,6 +225,14 @@ const isWebAddress = url => {
     return uri.schemeIs("http") || uri.schemeIs("https");
   } catch (e) {
     return false;
+  }
+};
+// One spelling per address, for comparing.
+const comparable = url => {
+  try {
+    return Services.io.newURI(url).spec.replace(/\/+$/, "");
+  } catch (e) {
+    return url;
   }
 };
 const newId = () => Services.uuid.generateUUID().toString().slice(1, -1);
@@ -250,6 +327,30 @@ function pickFile(win, mode, title, defaultName = "") {
   });
 }
 
+// Asks for a file and reads it. null when the person cancels.
+async function openDataFile(win, title) {
+  const file = await pickFile(win, Ci.nsIFilePicker.modeOpen, title);
+  if (!file) {
+    return null;
+  }
+  if (file.fileSize > MAX_FILE_BYTES) {
+    throw new Error("the file is too big to be a Dockdragon settings file");
+  }
+  let data;
+  try {
+    data = JSON.parse(await IOUtils.readUTF8(file.path));
+  } catch (e) {
+    throw new Error("this is not a Dockdragon settings file");
+  }
+  if (data?.format !== FORMAT || !Array.isArray(data.apps)) {
+    throw new Error("this is not a Dockdragon settings file");
+  }
+  if (!Number.isInteger(data.version) || data.version > VERSION) {
+    throw new Error("this file comes from a newer Dockdragon");
+  }
+  return { file, data };
+}
+
 // OK / Cancel question; Cancel is the default button. true = confirmed.
 function confirm(win, title, text, actionLabel) {
   const prompt = Services.prompt;
@@ -333,32 +434,96 @@ export const SettingsTransfer = {
     }
   },
 
+  // hooks.launchApps(addedApps) starts the new apps; running ones are left
+  // alone.
+  async addData(win, hooks) {
+    try {
+      const opened = await openDataFile(win, "Add data");
+      if (!opened) {
+        return;
+      }
+      const { file, data } = opened;
+      await Store.init();
+
+      const candidates = data.apps.filter(a => !BUILTIN_APPS.has(a?.id));
+      const usedIds = new Set();
+      const apps = candidates.map(a => cleanApp(a, usedIds, isWebAddress, newId)).filter(Boolean);
+      const skipped = candidates.length - apps.length;
+      const filePrefs = cleanPrefs(data.prefs);
+      const current = name => parseList(Services.prefs.getStringPref(name, "[]"));
+      // Worked out twice: for the question, and again after it, so that a
+      // change made while it was open is not lost.
+      const plan = () => ({
+        apps: missingApps(Store.apps, apps, comparable),
+        lists: ADD_LISTS.map(([name, label]) => ({
+          name,
+          label,
+          sites: newSites(current(name), parseList(filePrefs[name])),
+        })).filter(list => list.sites.length),
+      });
+
+      const preview = plan();
+      const skippedNote = skipped
+        ? `\n\n${skipped} dock app${skipped === 1 ? "" : "s"} in the file skipped: no web address.`
+        : "";
+      if (!preview.apps.length && !preview.lists.length) {
+        Services.prompt.alert(
+          win,
+          "Add data",
+          `Nothing to add: you already have everything in "${file.leafName}".${skippedNote}`
+        );
+        return;
+      }
+      const names = preview.apps.slice(0, 8).map(a => `   ${a.name.slice(0, 60)}`);
+      if (preview.apps.length > names.length) {
+        names.push(`   and ${preview.apps.length - names.length} more`);
+      }
+      const lines = [
+        ...(preview.apps.length ? [`Dock apps: ${preview.apps.length}`, ...names] : []),
+        ...preview.lists.map(list => `${list.label}: ${list.sites.length} site${list.sites.length === 1 ? "" : "s"}`),
+      ];
+      if (
+        !confirm(
+          win,
+          "Add data",
+          `Add from "${file.leafName}"?\n\n${lines.join("\n")}${skippedNote}\n\n` +
+            "Nothing you have is changed or removed. New apps start signed out, and can contain " +
+            "scripts that run inside them, so only add from a file you trust.",
+          "Add"
+        )
+      ) {
+        return;
+      }
+
+      const todo = plan();
+      for (const { name, sites } of todo.lists) {
+        Services.prefs.setStringPref(name, JSON.stringify([...current(name), ...sites]));
+      }
+      const added = await Store.addApps(todo.apps);
+      await hooks?.launchApps?.(added);
+    } catch (e) {
+      console.error("[Dockdragon] add data failed", e);
+      Services.prompt.alert(win, "Add data", `Could not add: ${e.message ?? e}`);
+    }
+  },
+
   // hooks.applyApps(droppedApps) makes the dock follow the new list of apps
   // (stops the removed ones, starts the others again).
   async importSettings(win, hooks) {
     try {
-      const file = await pickFile(win, Ci.nsIFilePicker.modeOpen, "Import data");
-      if (!file) {
+      const opened = await openDataFile(win, "Import data");
+      if (!opened) {
         return;
       }
-      if (file.fileSize > MAX_FILE_BYTES) {
-        throw new Error("the file is too big to be a Dockdragon settings file");
-      }
-      let data;
-      try {
-        data = JSON.parse(await IOUtils.readUTF8(file.path));
-      } catch (e) {
-        throw new Error("this is not a Dockdragon settings file");
-      }
-      if (data?.format !== FORMAT || !Array.isArray(data.apps)) {
-        throw new Error("this is not a Dockdragon settings file");
-      }
-      if (!Number.isInteger(data.version) || data.version > VERSION) {
-        throw new Error("this file comes from a newer Dockdragon");
-      }
+      const { file, data } = opened;
 
       const usedIds = new Set();
-      const apps = data.apps.map(a => cleanApp(a, usedIds, isWebAddress, newId)).filter(Boolean);
+      const apps = data.apps
+        .map(a => {
+          const own = BUILTIN_APPS.get(a?.id);
+          return cleanApp(a, usedIds, own ? url => url === own : isWebAddress, newId);
+        })
+        .filter(Boolean);
       const settings = cleanSettings(data.settings);
       const prefs = cleanPrefs(data.prefs);
       const skipped = data.apps.length - apps.length;

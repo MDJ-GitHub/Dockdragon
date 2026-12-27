@@ -323,6 +323,19 @@ export const Store = {
     return dropped;
   },
 
+  // Add data: puts apps (already checked by SettingsTransfer) at the end of
+  // the list. They get their isolated session when they start.
+  async addApps(apps) {
+    await this.init();
+    const added = apps.map(app => ({ ...app, userContextId: 0 }));
+    if (added.length) {
+      state.apps.push(...added);
+      await save();
+      notify();
+    }
+    return added;
+  },
+
   async remove(id) {
     await this.init();
     const index = state.apps.findIndex(a => a.id === id);

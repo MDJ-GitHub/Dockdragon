@@ -198,7 +198,7 @@ export const CSS = `
   font: 700 12px/1 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   text-align: center;
-  box-shadow: 0 0 0 2px var(--dd-fill);
+  box-shadow: 0 0 0 1px var(--dd-fill);
   pointer-events: none;
 }
 /* While loading, the badge becomes a spinning ring */

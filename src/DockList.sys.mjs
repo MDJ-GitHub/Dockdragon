@@ -31,6 +31,8 @@ const HOLD_STEP = 10;
 const CSS = `
 #dd-scrollwrap {
   position: relative;
+  /* Cancels #dd-scroll's padding, so the icons stay where they were */
+  margin-block: -4px;
   flex: 1 1 0;
   min-height: 0;
   align-self: stretch;
@@ -43,6 +45,8 @@ const CSS = `
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
+  /* Room for the badges, which stick out above and below the buttons */
+  padding-block: 4px;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -309,6 +309,11 @@ function shouldRoute(channel) {
   if (!loadInfo) {
     return false;
   }
+  // Downloads made for the new tab page (DockdragonNewTabParent) come from no
+  // tab: they follow the tab rules.
+  if (channel instanceof Ci.nsIPropertyBag2 && channel.hasKey("dockdragon-newtab")) {
+    return inScope(cfg, false, "dockdragon-newtab");
+  }
   const found = browserOf(channel, loadInfo);
   if (found) {
     const tab = tabOf(found.browser);

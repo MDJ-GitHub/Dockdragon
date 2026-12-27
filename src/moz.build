@@ -21,6 +21,9 @@ EXTRA_JS_MODULES.dockdragon += [
     "DockdragonHub.sys.mjs",
     "DockdragonHubChild.sys.mjs",
     "DockdragonHubParent.sys.mjs",
+    "DockdragonNewTabChild.sys.mjs",
+    "DockdragonNewTabParent.sys.mjs",
+    "DockdragonNewTabRefresh.sys.mjs",
     "DockdragonShieldChild.sys.mjs",
     "DockdragonStartup.sys.mjs",
     "DockList.sys.mjs",
@@ -28,7 +31,10 @@ EXTRA_JS_MODULES.dockdragon += [
     "DoNotDisturb.sys.mjs",
     "Features.sys.mjs",
     "FingerprintShield.sys.mjs",
+    "HubReminders.sys.mjs",
     "IconFinder.sys.mjs",
+    "Mute.sys.mjs",
+    "NewTab.sys.mjs",
     "PinDialog.sys.mjs",
     "PowerSleep.sys.mjs",
     "PrivacyDefaults.sys.mjs",
@@ -42,6 +48,7 @@ EXTRA_JS_MODULES.dockdragon += [
     "TrayNative.sys.mjs",
     "TrayText.sys.mjs",
     "TrayWorker.js",
+    "UnreadReminder.sys.mjs",
     "Vpn.sys.mjs",
 ]
 

@@ -192,7 +192,13 @@ const DIALOG_CSS = `
 
 // Resolves with { minutes } (Apply), { forever: true } (Apply until I turn it
 // off) or null (Cancel / Escape).
-function askDuration(win) {
+function askDuration(win, options = {}) {
+  const {
+    title = "Do not Disturb",
+    sub = "No notifications from any tab or dock app while it is on.",
+    forever = true,
+    initial = DEFAULT_MINUTES,
+  } = options;
   const doc = win.document;
   const h = (tag, props = {}, kids = []) => {
     const node = doc.createElementNS(HTML_NS, tag);
@@ -219,7 +225,7 @@ function askDuration(win) {
       step: "1",
       inputmode: "numeric",
     });
-    input.value = String(DEFAULT_MINUTES);
+    input.value = String(initial);
     input.addEventListener("keydown", e => {
       if (["e", "E", "+", "-", ".", ","].includes(e.key)) {
         e.preventDefault();
@@ -232,17 +238,17 @@ function askDuration(win) {
 
     const dlg = h("dialog", { id: "dd-dnd-dialog" }, [
       h("div", { class: "dd-head" }, [
-        h("h2", { text: "Do not disturb" }),
+        h("h2", { text: title }),
         h("p", {
           class: "dd-sub",
-          text: "No notifications from any tab or dock app while it is on.",
+          text: sub,
         }),
       ]),
       h("div", { class: "dd-body" }, [
         h("div", { class: "dd-minutes" }, [input, h("span", { text: "minutes" })]),
       ]),
       error,
-      h("div", { class: "dd-buttons" }, [cancelBtn, foreverBtn, applyBtn]),
+      h("div", { class: "dd-buttons" }, forever ? [cancelBtn, foreverBtn, applyBtn] : [cancelBtn, applyBtn]),
     ]);
 
     let result = null;
@@ -310,6 +316,8 @@ function askDuration(win) {
 // ---- Public -------------------------------------------------------------------
 
 export const DoNotDisturb = {
+  askDuration, // the minutes card, also used by Unread Reminder
+
   // Brings the state back after a restart (the switches are not remembered by
   // Firefox). Safe to call again.
   init() {
@@ -337,9 +345,9 @@ export const DoNotDisturb = {
     const until = readUntil();
     if (isActive(until) && until > 0) {
       const time = new Date(until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      return `Do Not Disturb (until ${time})`;
+      return `Do not Disturb (until ${time})`;
     }
-    return "Do Not Disturb";
+    return "Do not Disturb";
   },
 
   // Clicking the menu item: off -> ask for the duration; on -> turn it off.
@@ -357,7 +365,7 @@ export const DoNotDisturb = {
     if (!start(until)) {
       Services.prompt.alert(
         win,
-        "Do Not Disturb",
+        "Do not Disturb",
         "This version of Firefox has no way to switch notifications off, so Do Not Disturb could not be turned on."
       );
     }

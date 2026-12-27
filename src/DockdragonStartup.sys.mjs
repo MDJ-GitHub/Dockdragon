@@ -37,6 +37,14 @@ export class DockdragonStartup {
         } catch (e) {
           console.warn("[Dockdragon] VPN unavailable", e);
         }
+        try {
+          // Its own files: the new tab page, set before the first window opens.
+          ChromeUtils.importESModule(
+            "resource:///modules/dockdragon/NewTab.sys.mjs"
+          ).NewTab.init();
+        } catch (e) {
+          console.warn("[Dockdragon] new tab page unavailable", e);
+        }
         Services.obs.addObserver(this, "browser-delayed-startup-finished");
         break;
       case "browser-delayed-startup-finished":
