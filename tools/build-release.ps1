@@ -170,6 +170,9 @@ begin
   if LoadStringsFromFile(ExpandConstant('{tmp}\changelog.txt'), Lines) then
     for I := 0 to GetArrayLength(Lines) - 1 do
       Page.RichEditViewer.Lines.Add(Lines[I]);
+  { adding lines leaves the view at the end: go back to the top (277 = WM_VSCROLL, 6 = SB_TOP) }
+  Page.RichEditViewer.SelStart := 0;
+  SendMessage(Page.RichEditViewer.Handle, 277, 6, 0);
 end;
 
 const
