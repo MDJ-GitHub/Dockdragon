@@ -8,6 +8,7 @@ export class DockdragonNewTabChild extends JSWindowActorChild {
         this.sendQuery(name, data).then(resolve, () => reject("request failed"));
       });
     const give = (name, fn) => Cu.exportFunction(fn, win, { defineAs: name });
+    this.sendAsyncMessage("Icon");
     give("ddNtFetch", (url, max) => ask("Fetch", { url, max }));
     give("ddNtImage", url => ask("Image", { url }));
     give("ddNtOpenTab", url => this.sendAsyncMessage("OpenTab", { url }));

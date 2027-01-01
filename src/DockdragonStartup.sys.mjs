@@ -45,6 +45,14 @@ export class DockdragonStartup {
         } catch (e) {
           console.warn("[Dockdragon] new tab page unavailable", e);
         }
+        try {
+          // Its own files: the first-run welcome page.
+          ChromeUtils.importESModule(
+            "resource:///modules/dockdragon/Welcome.sys.mjs"
+          ).Welcome.init();
+        } catch (e) {
+          console.warn("[Dockdragon] welcome page unavailable", e);
+        }
         Services.obs.addObserver(this, "browser-delayed-startup-finished");
         break;
       case "browser-delayed-startup-finished":
@@ -55,6 +63,13 @@ export class DockdragonStartup {
           ).DockdragonHub.init();
         } catch (e) {
           console.warn("[Dockdragon] Hub unavailable", e);
+        }
+        try {
+          ChromeUtils.importESModule(
+            "resource:///modules/dockdragon/Welcome.sys.mjs"
+          ).Welcome.show(subject);
+        } catch (e) {
+          console.warn("[Dockdragon] welcome page not shown", e);
         }
         break;
     }

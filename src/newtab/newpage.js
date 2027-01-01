@@ -67,6 +67,12 @@ const DEFAULTS = {
   gcal: '',
   interests: null,   // null = not chosen yet (the interest picker is shown); otherwise a list of catalog ids
   customFeeds: [],   // RSS addresses added by hand
+  bgMinutes: 20,     // background retrieval every N minutes; 0 = off
+  backCount: 20,     // new stories per refresh
+  backKeep: 60,      // stories held at once
+  moreCount: 30,     // stories added by "Load more"
+  backPic: 2048,     // largest picture to save (KB)
+  shuffle: true,     // random card order on every tab
 };
 
 /* ---------------- interests: the catalog of sources ----------------
@@ -106,6 +112,31 @@ const CATALOG = [
   cat('goodnews', '😊', 'Good news & oddities', 'News & society', [
     'https://www.goodnewsnetwork.org/feed/', 'https://www.odditycentral.com/feed', 'https://boingboing.net/feed', 'https://www.atlasobscura.com/feeds/latest',
     'https://www.theonion.com/rss']),
+
+  cat('msn', 'Ⓜ️', 'MSN / Bing News', 'News & society', [
+    'https://www.bing.com/news/search?format=rss&q=top+stories', 'https://www.bing.com/news/search?format=rss&q=world', 'https://www.bing.com/news/search?format=rss&q=technology', 'https://www.bing.com/news/search?format=rss&q=entertainment', 'https://www.bing.com/news/search?format=rss&q=sports']),
+  cat('africa', '🦁', 'Africa', 'News & society', [
+    'https://feeds.bbci.co.uk/news/world/africa/rss.xml', 'https://www.africanews.com/feed/rss', 'https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf']),
+  cat('mideast', '🕌', 'Middle East', 'News & society', [
+    'https://feeds.bbci.co.uk/news/world/middle_east/rss.xml', 'https://www.aljazeera.com/xml/rss/all.xml', 'https://www.theguardian.com/world/middleeast/rss']),
+  cat('europe', '🏰', 'Europe', 'News & society', [
+    'https://feeds.bbci.co.uk/news/world/europe/rss.xml', 'https://www.theguardian.com/world/europe-news/rss', 'https://rss.dw.com/rdf/rss-en-eu']),
+  cat('asia', '🏯', 'Asia', 'News & society', [
+    'https://feeds.bbci.co.uk/news/world/asia/rss.xml', 'https://www.theguardian.com/world/asia/rss']),
+  cat('americas', '🗽', 'Americas', 'News & society', [
+    'https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml', 'https://feeds.bbci.co.uk/news/world/latin_america/rss.xml']),
+  cat('energy', '⚡', 'Energy', 'News & society', [
+    'https://oilprice.com/rss/main', 'https://www.renewableenergyworld.com/feed/', 'https://www.world-nuclear-news.org/rss']),
+  cat('education', '🎓', 'Education', 'News & society', [
+    'https://www.theguardian.com/education/rss', 'https://feeds.bbci.co.uk/news/education/rss.xml']),
+  cat('careers', '🧑‍💼', 'Work & careers', 'News & society', [
+    'https://www.theguardian.com/money/work-and-careers/rss', 'https://hbr.org/resources/xml/atom/tip.xml']),
+  cat('law', '⚖️', 'Law & justice', 'News & society', [
+    'https://www.theguardian.com/law/rss', 'https://abovethelaw.com/feed/']),
+  cat('parenting', '👨‍👩‍👧', 'Family & parenting', 'News & society', [
+    'https://www.theguardian.com/lifeandstyle/family/rss', 'https://www.scarymommy.com/rss']),
+  cat('outdoors', '🏕️', 'Outdoors & adventure', 'News & society', [
+    'https://www.outsideonline.com/feed/', 'https://www.fieldandstream.com/feed/']),
 
   // ---- Games & entertainment
   cat('gaming', '🎮', 'Video games', 'Games & entertainment', [
@@ -331,20 +362,6 @@ const applyGlass = () => {
   if (g > 0) root.setProperty('--glass-a', String(g / 100)); else root.removeProperty('--glass-a');
 };
 
-/* tab icon: an outlined rounded square with a plus (like the browser's add button), white on dark themes, black on light ones */
-const lightScheme = matchMedia('(prefers-color-scheme: light)');
-function applyTabIcon() {
-  const color = lightScheme.matches ? '#000000' : '#ffffff';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="${color}" stroke-linecap="round"><rect x="2.5" y="2.5" width="27" height="27" rx="8" stroke-width="2.4"/><path d="M16 9v14M9 16h14" stroke-width="3"/></svg>`;
-  const link = document.createElement('link');
-  link.rel = 'icon';
-  link.type = 'image/svg+xml';
-  link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
-  document.querySelectorAll('link[rel="icon"]').forEach((l) => l.remove());
-  document.head.append(link);
-}
-lightScheme.addEventListener('change', applyTabIcon);
-
 /* ---------------- background: one picture per day, or a random one of several per day ---------------- */
 const seedFor = (str) => {
   let h = 2166136261;
@@ -374,6 +391,7 @@ async function fetchDailyWallpapers(day, prev) {
 }
 
 async function loadBackground() {
+  if (!Array.isArray(settings.interests)) return; // first setup: stay on the plain grey
   if (settings.bg === 'plain') {               // just the page colour, no pictures
     const bg = $('#bg');
     bg.classList.remove('ready');
@@ -674,6 +692,11 @@ $('#focusBtn').addEventListener('click', () => {
   btn.title = btn.ariaLabel = on ? 'Show everything' : 'Hide everything';
 });
 
+// Pins and settings stay visible: pressing one brings the page back first (capture runs before their own handler).
+for (const id of ['#pinsBtn', '#settingsBtn']) {
+  $(id).addEventListener('click', () => { if (document.documentElement.classList.contains('focus')) $('#focusBtn').click(); }, true);
+}
+
 /* ---------------- calendar ---------------- */
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
@@ -855,11 +878,13 @@ function renderCalendar() {
   };
   legend.append(dot('var(--holiday)', 'Holidays'), dot('var(--gcal)', 'Google Calendar'), dot('var(--custom)', 'My events'));
 
-  cal.replaceChildren(head, grid, legend);
+  cal.replaceChildren(head, grid, legend, todayBox);
 }
 
 
-/* ---------------- today strip (emoji + name, above the search bar) ---------------- */
+/* ---------------- today's events, at the bottom of the calendar card ---------------- */
+const todayBox = Object.assign(document.createElement('div'), { className: 'today-strip' });
+todayBox.setAttribute('aria-label', "Today's events");
 const EMOJI_RE = /^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s*(.*)$/u;
 function withIcon(text, fallback) {
   const m = text.match(EMOJI_RE);
@@ -873,7 +898,7 @@ function eventsOn(k) {
   ];
 }
 function updateToday() {
-  const box = $('#todayStrip');
+  const box = todayBox;
   box.replaceChildren();
   for (const ev of eventsOn(todayKey())) {
     const item = document.createElement('span');
@@ -951,7 +976,9 @@ function parseFeed(xml) {
   for (const e of doc.querySelectorAll('item, entry')) {
     const title = textOf(e, 'title');
     const linkEl = e.querySelector('link[href]');
-    const link = linkEl ? linkEl.getAttribute('href') : textOf(e, 'link');
+    let link = linkEl ? linkEl.getAttribute('href') : textOf(e, 'link');
+    const bing = /\/\/(www\.)?bing\.com\/news\/apiclick/i.test(link);
+    if (bing) { try { link = new URL(link).searchParams.get('url') || link; } catch { /* keep it */ } }
     // only web links: a javascript: link would run inside this page
     if (!title || !/^https?:\/\//i.test(link)) continue;
 
@@ -966,7 +993,8 @@ function parseFeed(xml) {
         .map((n) => n.getAttribute('url')).find(Boolean) ||
       [...e.getElementsByTagName('enclosure')]
         .find((n) => /image/.test(n.getAttribute('type') || ''))?.getAttribute('url') ||
-      (html.match(/<img[^>]+src=["']([^"']+)["']/i) || [])[1] || '';
+      (html.match(/<img[^>]+src=["']([^"']+)["']/i) || [])[1] ||
+      (textOf(e, 'Image') && textOf(e, 'Image') + '&w=700') || '';
     if (image) {
       try { image = new URL(image, link).href.replace(/^http:/, 'https:'); } catch { image = ''; }
     }
@@ -1166,6 +1194,8 @@ const firstBatch = () => rowsNow() * (Math.ceil(grid.clientWidth / colStep()) + 
 let pool = [];
 let visible = 0;          // RSS cards currently shown
 let feedsReady = false;
+let all = [];             // every story read so far, including those not held
+let feedsDone = false;    // the first load has finished
 
 function renderRss() {
   setRssCards(pool.slice(0, visible).map(renderRssCard));
@@ -1265,9 +1295,33 @@ const emptyCard = (text) => {
   setRssCards([empty]);
 };
 
+/* ---- the holder: the latest retrieved stories, kept between tabs, newest batch first ---- */
+const HOLDER_KEY = 'newpage.holder';
+const holdSize = () => settings.backKeep || DEFAULTS.backKeep;
+const readHolder = () => ({ items: [], tops: {}, seen: [], ...load(HOLDER_KEY, {}) });
+function writeHolder(h) {
+  h.items = h.items.slice(0, holdSize());
+  h.seen = h.seen.slice(-3000);
+  save(HOLDER_KEY, h);
+}
+// a new batch goes in front, and the same number drops off the far end
+function addToHolder(h, batch) {
+  const links = new Set(batch.map((i) => i.link));
+  h.items = batch.concat(h.items.filter((i) => !links.has(i.link))).slice(0, holdSize());
+  h.seen.push(...links);
+}
+const byNewest = (a, b) => b.when - a.when;
+const shuffled = (items) => {
+  const a = items.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+
 async function loadFeeds() {
   const seq = ++feedSeq;
   feedsReady = false;
+  feedsDone = false;
+  all = [];
   feedsStale = false;
   visible = firstBatch();
 
@@ -1283,14 +1337,39 @@ async function loadFeeds() {
   if (seq !== feedSeq) return;
 
   const urls = activeFeeds();
-  const seen = new Set();
+  const read = new Set();
   pool = [];
   let shown = false, late = false;
-  const newest = (a, b) => b.when - a.when;
+  const h = readHolder();
+  const active = new Set(urls);
+  h.items = h.items.filter((i) => active.has(i.feed));   // drop removed interests
+  const first = !h.items.length;
+  const seen = new Set(h.seen);
+  const tops = { ...h.tops };   // newest date of each feed at the previous visit
+  let added = 0;
+
+  // puts what was published since the last visit in front, then fills any free room
+  const update = () => {
+    const unseen = all.filter((i) => !seen.has(i.link)).sort(byNewest);
+    const batch = first ? [] : unseen.filter((i) => !(i.feed in tops) || i.date > tops[i.feed])
+      .slice(0, Math.max(0, (settings.backCount || DEFAULTS.backCount) - added));
+    added += batch.length;
+    addToHolder(h, batch);
+    batch.forEach((i) => seen.add(i.link));
+    const held = new Set(h.items.map((i) => i.link));
+    const fill = all.filter((i) => !held.has(i.link)).sort(byNewest).slice(0, Math.max(0, holdSize() - h.items.length));
+    h.items.push(...fill);
+    fill.forEach((i) => { h.seen.push(i.link); seen.add(i.link); });
+    for (const i of all) h.tops[i.feed] = Math.max(h.tops[i.feed] || 0, i.date);
+    writeHolder(h);
+    return fill;
+  };
   const show = () => {
-    if (shown || seq !== feedSeq || !pool.length) return;
+    if (shown || seq !== feedSeq || (!all.length && !h.items.length)) return;
     shown = true;
+    update();
     visible = firstBatch();
+    pool = settings.shuffle ? shuffled(h.items) : h.items.slice();
     feedsReady = true;
     renderRss();
     reveal();
@@ -1302,24 +1381,26 @@ async function loadFeeds() {
       grid.animate([{ opacity: 0, transform: 'translateX(80px)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2, .8, .2, 1)' });
     }
   };
-  // wait briefly for the feeds; with nothing at all yet, show placeholders after a while
-  const timer = setTimeout(() => { late = true; show(); }, 1200);
+  // stored stories only need a moment; the very first visit waits longer for more feeds
+  const timer = setTimeout(() => { late = true; show(); }, first ? 3500 : 1200);
   const fallback = setTimeout(() => { if (!shown && seq === feedSeq) reveal(); }, 4000);
 
-  // Newest first. A date in the future is treated as "now"; stories without a date go last.
+  // A date in the future is treated as "now"; stories without a date go last.
   const take = (items, url) => {
     // your own channels and feeds count as a few hours newer, so they rank a bit higher
     const boost = settings.customFeeds.includes(url) ? CUSTOM_BOOST : 0;
-    const fresh = [];
     for (const it of items) {
-      if (seen.has(it.link)) continue;
-      seen.add(it.link);
-      fresh.push({ ...it, when: Math.min(it.date, Date.now()) + boost });
+      if (read.has(it.link)) continue;
+      read.add(it.link);
+      all.push({ ...it, feed: url, when: Math.min(it.date, Date.now()) + boost });
     }
-    if (!fresh.length) return;
-    if (!shown) { pool = pool.concat(fresh).sort(newest); return; }
-    // cards already on screen stay put; late stories join further along
-    pool = pool.slice(0, visible).concat(pool.slice(visible).concat(fresh).sort(newest));
+    // first visit only: late stories fill the remaining room, after the cards already shown
+    if (shown && first && pool.length < holdSize()) {
+      const fill = update();
+      const on = pool.length;
+      pool.push(...fill);
+      if (on < visible) grid.append(...pool.slice(on, visible).map(renderRssCard));
+    }
   };
 
   // what is already stored appears at once; the network then brings it up to date
@@ -1346,16 +1427,66 @@ async function loadFeeds() {
   clearTimeout(fallback);
   if (seq !== feedSeq) return;
   show();
+  if (shown) update();   // stories that arrived late are there on the next tab
+  feedsDone = true;
   grid.style.visibility = '';
   if (!shown) emptyCard('No stories loaded. Check your connection or the custom feed addresses.');
 }
+
+/* ---- "Load more": shown at the far end of the strip ---- */
+const moreBtn = $('#moreBtn');
+const updateMore = () => {
+  const atEnd = grid.scrollLeft > 0 && grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4;
+  moreBtn.hidden = !(feedsDone && $('#onboard').hidden && visible >= pool.length && atEnd);
+};
+grid.addEventListener('scroll', updateMore, { passive: true });
+setInterval(updateMore, 300);
+moreBtn.addEventListener('click', async () => {
+  const seq = feedSeq;
+  touched();
+  moreBtn.disabled = true;
+  moreBtn.textContent = 'Loading…';
+  const h = readHolder();
+  const used = new Set([...h.seen, ...pool.map((i) => i.link)]);
+  const want = settings.moreCount || DEFAULTS.moreCount;
+  let rest = all.filter((i) => !used.has(i.link));
+  if (rest.length < want) {   // not enough left over: ask the feeds again
+    const feeds = activeFeeds();
+    const results = await Promise.allSettled(feeds.map(getFeed));
+    const known = new Set(all.map((i) => i.link));
+    results.forEach((r, n) => {
+      for (const i of r.value || []) {
+        if (known.has(i.link)) continue;
+        known.add(i.link);
+        const item = { ...i, feed: feeds[n], when: Math.min(i.date, Date.now()) };
+        all.push(item);
+        if (!used.has(i.link)) rest.push(item);
+      }
+    });
+  }
+  moreBtn.disabled = false;
+  moreBtn.textContent = 'Load more';
+  if (seq !== feedSeq) return;
+  if (!rest.length) { toast('No more stories right now.'); return; }
+  const next = rest.sort(byNewest).slice(0, want);
+  addToHolder(h, next);
+  writeHolder(h);
+  pool = pool.concat(next);
+  visible = pool.length;
+  const cards = next.map(renderRssCard);
+  grid.append(...cards);
+  moreBtn.hidden = true;
+  // slide the strip to the left until the first new card is at the start
+  const by = cards[0].getBoundingClientRect().left - grid.getBoundingClientRect().left;
+  grid.scrollBy({ left: by, behavior: behavior() });
+});
 
 /* ---------------- settings ---------------- */
 
 let resizeTimer;
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(maybeLoadMore, 150); });
 
-function initSettings() {
+function fillSettings() {
   $('#sTheme').value = settings.theme;
   $('#sBg').value = settings.bg;
   $('#sRows').value = String(rowsNow());
@@ -1378,6 +1509,34 @@ function initSettings() {
   $('#sGlass').disabled = $('#sGlassAuto').checked;
   $('#sGlassOut').textContent = $('#sGlassAuto').checked ? 'default' : `${$('#sGlass').value}%`;
   $('#sNewTab').checked = !!settings.newTab;
+  $('#sShuffle').checked = !!settings.shuffle;
+  for (const [sel, key] of [['#sBack', 'bgMinutes'], ['#sBackCount', 'backCount'], ['#sBackKeep', 'backKeep'], ['#sMore', 'moreCount'], ['#sBackPic', 'backPic']]) $(sel).value = settings[key];
+}
+
+// Settings apply as you change them, so Cancel has to put back what was there when the panel opened.
+const PANEL_KEYS = ['theme', 'bg', 'bgMode', 'bgCount', 'rows', 'cardW', 'scrollSecs', 'intro', 'blur', 'glass', 'newTab', 'shuffle',
+  'findImages', 'country', 'gcal', 'bgMinutes', 'backCount', 'backKeep', 'moreCount', 'backPic'];
+let settingsBefore = null;
+function revertSettings() {
+  if (!settingsBefore) return;
+  const changed = PANEL_KEYS.filter((k) => settings[k] !== settingsBefore[k]);
+  if (!changed.length) return;
+  const any = (...keys) => keys.some((k) => changed.includes(k));
+  for (const k of changed) settings[k] = settingsBefore[k];
+  persist();
+  fillSettings();
+  applyTheme(); applyBlur(); applyGlass(); applyRows(); applyCardW();
+  if (any('bg', 'bgMode', 'bgCount')) loadBackground();
+  if (any('country')) { resetHolidays(); renderCalendar(); loadHolidays(view.getFullYear()); }
+  if (any('gcal')) loadGcal();
+  if (any('bgMinutes', 'backCount', 'backKeep', 'backPic')) syncBackground();
+  if (any('shuffle', 'country')) { grid.scrollLeft = 0; loadFeeds(); }
+  else if (any('rows', 'cardW', 'findImages') && feedsReady) { visible = firstBatch(); renderRss(); grid.scrollLeft = 0; }
+}
+
+function initSettings() {
+  fillSettings();
+  $('#sShuffle').addEventListener('change', (e) => { settings.shuffle = e.target.checked; persist(); if (feedsReady) { grid.scrollLeft = 0; loadFeeds(); } });
 
   $('#settingsBtn').addEventListener('click', () => { if (obEl.hidden) openInterests(false); });
 
@@ -1600,8 +1759,8 @@ const obState = () => JSON.stringify([[...obPicked].sort(), settings.customFeeds
 function obMark() {
   const dirty = obState() !== obStart;
   const editing = !$('#obCancel').hidden;
-  $('#obDone').textContent = editing && dirty ? 'Save changes' : 'Show news';
-  $('#obDone').hidden = !dirty && obTab !== TABS.at(-1);
+  $('#obDone').textContent = !editing ? 'Show my news' : dirty ? 'Save changes' : 'Show news';
+  $('#obDone').hidden = editing && !dirty && obTab !== TABS.at(-1);
 }
 for (const type of ['change', 'input', 'click']) obEl.addEventListener(type, obMark);
 
@@ -1630,7 +1789,6 @@ function obUpdate() {
   const n = obPicked.size;
   const count = obTab === 'global' ? n : settings.customFeeds.filter((u) => isYt(u) === (obTab === 'youtube')).length;
   $('#obCount').textContent = count ? `${count} selected` : 'Nothing selected yet';
-  $('#obDone').disabled = n === 0 && !settings.customFeeds.length;
 }
 function obSync() {
   obEl.querySelectorAll('.chip input').forEach((b) => { b.checked = obPicked.has(b.value); });
@@ -1662,6 +1820,7 @@ function buildInterestPicker() {
 
 function openInterests(first = false, tab = 'global') {
   feedsBefore = [...settings.customFeeds];
+  settingsBefore = { ...settings };
   $('#feedMsg').textContent = $('#ytMsg').textContent = '';
   obFirst = first;
   obPicked = new Set(settings.interests || []);
@@ -1688,24 +1847,45 @@ function closeInterests(saveIt) {
     settings.interests = next;
     persist();
     swapPanels(obEl, grid);
+    if (obFirst) loadBackground();
     if (changed) { grid.scrollLeft = 0; loadFeeds(); }
   } else {
     settings.customFeeds = feedsBefore;   // Cancel also undoes channel and feed changes
     persist();
     feedsStale = false;
     swapPanels(obEl, grid);
+    revertSettings();
   }
 }
 buildInterestPicker();
 $('#obAll').addEventListener('click', () => { obPicked = new Set(CATALOG.map((c) => c.id)); obSync(); });
-$('#obNext').addEventListener('click', () => showTab(TABS[TABS.indexOf(obTab) + 1]));
+// going forward, the content leaves to the left and the next section comes in from the right
+let sliding = false;
+async function slideTab(tab) {
+  if (sliding || tab === obTab) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { showTab(tab); return; }
+  sliding = true;
+  const dir = Math.sign(TABS.indexOf(tab) - TABS.indexOf(obTab));
+  const at = (x) => ({ transform: `translateX(${x}%)`, opacity: 0 });
+  const here = { transform: 'none', opacity: 1 };
+  const out = $(PANES[obTab]).animate([here, at(-60 * dir)], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+  await out.finished;
+  showTab(tab);
+  out.cancel();
+  $(PANES[tab]).animate([at(60 * dir), here], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  sliding = false;
+}
+$('#obNext').addEventListener('click', () => slideTab(TABS[TABS.indexOf(obTab) + 1]));
 $('#obNone').addEventListener('click', () => {
   if (obTab === 'global') { obPicked.clear(); obSync(); return; }
   settings.customFeeds = settings.customFeeds.filter((u) => isYt(u) !== (obTab === 'youtube'));
   feedsChanged();
 });
-obEl.querySelectorAll('.ob-tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
-$('#obDone').addEventListener('click', () => closeInterests(true));
+obEl.querySelectorAll('.ob-tabs button').forEach((b) => b.addEventListener('click', () => slideTab(b.dataset.tab)));
+$('#obDone').addEventListener('click', () => {
+  if (!obPicked.size && !settings.customFeeds.length) { toast('Add a news category first.'); return; }
+  closeInterests(true);
+});
 $('#obCancel').addEventListener('click', () => closeInterests(false));
 
 // custom RSS and YouTube channels, both kept in settings.customFeeds
@@ -1857,7 +2037,6 @@ $('#feedForm').addEventListener('submit', async (e) => {
 
 /* ---------------- start ---------------- */
 applyTheme();
-applyTabIcon();
 applyBlur();
 applyGlass();
 applyRows();
@@ -1885,6 +2064,13 @@ if (Array.isArray(settings.interests)) {
   openInterests(true);
 }
 
+// the default held was 100, then 99: move a saved one to 60, once
+if (!settings.keep60) {
+  if (settings.backKeep === 100 || settings.backKeep === 99) settings.backKeep = DEFAULTS.backKeep;
+  settings.keep60 = true;
+  persist();
+}
+
 // blur is now on by default: switch it on once for settings saved earlier
 if (!settings.blurDefaulted) {
   Object.assign(settings, { blur: true, blurDefaulted: true });
@@ -1895,13 +2081,15 @@ if (!settings.blurDefaulted) {
 /* ---- background retrieval settings ---- */
 var backUrls;
 function syncBackground() {
-  if (backUrls) configureBackground({ minutes: settings.bgMinutes || 0, count: settings.backCount || 100, keep: settings.backKeep || 300, picKB: settings.backPic || 1024, urls: backUrls });
+  if (backUrls) configureBackground({ minutes: settings.bgMinutes, count: settings.backCount, keep: settings.backKeep, picKB: settings.backPic, urls: backUrls });
 }
-for (const [id, key, fallback] of [['#sBack', 'bgMinutes', 0], ['#sBackCount', 'backCount', 100], ['#sBackKeep', 'backKeep', 300], ['#sBackPic', 'backPic', 1024]]) {
+for (const [id, key, fallback] of [['#sBack', 'bgMinutes'], ['#sBackCount', 'backCount'], ['#sBackKeep', 'backKeep'], ['#sMore', 'moreCount'], ['#sBackPic', 'backPic']]) {
   const el = $(id);
-  el.value = settings[key] || fallback;
+  el.value = settings[key];
   el.addEventListener('change', () => {
-    settings[key] = Number(el.value) || fallback;
+    // an empty box goes back to the default; 0 is kept (it switches the refresh off)
+    settings[key] = el.value === '' ? DEFAULTS[key] : Number(el.value);
+    el.value = settings[key];
     persist();
     syncBackground();
   });

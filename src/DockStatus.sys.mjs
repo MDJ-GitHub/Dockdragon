@@ -23,28 +23,28 @@ const mask = body =>
 
 const STATES = {
   muted: {
-    color: "#6b7280",
+    color: "#16a34a",
     text: " (muted)",
     glyph: mask(
       "<path d='M8 2a4 4 0 0 0-4 4v3L2.8 11.5h10.4L12 9V6a4 4 0 0 0-4-4zM6.6 12.8a1.5 1.5 0 0 0 2.8 0z' fill='black'/><path d='M2 2l12 12' stroke='black' stroke-width='1.8' stroke-linecap='round'/>"
     ),
   },
   sleeping: {
-    color: "#5e60ce",
+    color: "#2563eb",
     text: " (sleeping)",
     glyph: mask(
       "<path d='M12.8 9.6A5.6 5.6 0 1 1 6.4 3.2a4.6 4.6 0 0 0 6.4 6.4z' fill='black'/>"
     ),
   },
   offline: {
-    color: "#4a5056",
+    color: "#6b7280",
     text: " (no internet)",
     glyph: mask(
       "<path d='M1.5 6a9.5 9.5 0 0 1 13 0M4 8.7a6 6 0 0 1 8 0M6.5 11.3a2.5 2.5 0 0 1 3 0' stroke='black' fill='none' stroke-width='1.6' stroke-linecap='round'/><circle cx='8' cy='13.4' r='1.1' fill='black'/><path d='M2.5 2.5l11 11' stroke='black' stroke-width='1.8' stroke-linecap='round'/>"
     ),
   },
   error: {
-    color: "#d97706",
+    color: "#dc2626",
     text: " (page did not load)",
     glyph: mask(
       "<path d='M8 2.8v6.2' stroke='black' stroke-width='2.2' stroke-linecap='round'/><circle cx='8' cy='12.6' r='1.3' fill='black'/>"
@@ -166,6 +166,10 @@ export const DockStatus = {
           const muted = Services.prefs.getStringPref("dockdragon.mute.apps", "");
           if ((!state || state === "sleeping") && muted.includes(JSON.stringify(button.dataset.appId))) {
             state = "muted";
+          }
+          // The Hub sleeps without a badge: mail keeps arriving meanwhile.
+          if (state === "sleeping" && button.dataset.appId === "dockdragon-hub") {
+            state = "";
           }
           paint(doc, button, state);
         }

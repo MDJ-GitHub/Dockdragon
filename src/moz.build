@@ -26,7 +26,11 @@ EXTRA_JS_MODULES.dockdragon += [
     "DockdragonNewTabRefresh.sys.mjs",
     "DockdragonShieldChild.sys.mjs",
     "DockdragonStartup.sys.mjs",
+    "DockdragonWelcomeChild.sys.mjs",
+    "DockdragonWelcomeParent.sys.mjs",
+    "DockGroups.sys.mjs",
     "DockList.sys.mjs",
+    "DockShortcuts.sys.mjs",
     "DockStatus.sys.mjs",
     "DoNotDisturb.sys.mjs",
     "Features.sys.mjs",
@@ -50,6 +54,7 @@ EXTRA_JS_MODULES.dockdragon += [
     "TrayWorker.js",
     "UnreadReminder.sys.mjs",
     "Vpn.sys.mjs",
+    "Welcome.sys.mjs",
 ]
 
 JAR_MANIFESTS += ["jar.mn"]

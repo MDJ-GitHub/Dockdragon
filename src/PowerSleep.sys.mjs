@@ -147,6 +147,19 @@ function siteOfTab(tab) {
   return "";
 }
 
+// The built-in Hub is a resource: page, not a web site, but it may sleep too:
+// its mail engine and notifications run outside the page.
+const isHubPage = tab => {
+  try {
+    return (
+      tab.getAttribute(DOCK_ATTR) === "dockdragon-hub" &&
+      tab.linkedBrowser.currentURI.spec.startsWith("resource://dockdragon-hub/")
+    );
+  } catch (e) {
+    return false;
+  }
+};
+
 // Tabs that must not be put to sleep whatever the settings say.
 function cannotSleep(tab) {
   return (
@@ -157,7 +170,7 @@ function cannotSleep(tab) {
     tab.hasAttribute("soundplaying") ||
     tab.hasAttribute("pictureinpicture") ||
     !!tab._sharingState || // camera, microphone or screen in use
-    !siteOfTab(tab) // about: pages, new tab page, files...
+    (!siteOfTab(tab) && !isHubPage(tab)) // about: pages, new tab page, files...
   );
 }
 
@@ -180,7 +193,17 @@ function appMinutes(tab) {
 function minutesFor(tab, cfg) {
   if (isDockTab(tab)) {
     const own = appMinutes(tab);
-    if (!cfg.dockEnabled || own <= 0) {
+    if (!cfg.dockEnabled) {
+      return 0;
+    }
+    // A Dock Group with "Overrule" ticked wins over the app's own timer.
+    const group = JSON.parse(Services.prefs.getStringPref("dockdragon.groups", "[]")).find(
+      g => g.overrule && g.apps.includes(tab.getAttribute(DOCK_ATTR))
+    );
+    if (group) {
+      return group.sleep;
+    }
+    if (own <= 0) {
       return 0;
     }
     return cfg.dockGlobal ? cfg.dockMinutes : own;

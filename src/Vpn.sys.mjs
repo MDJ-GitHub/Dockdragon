@@ -43,7 +43,7 @@ const MAX_LOG_LINES = 30;
 const FILTER_POSITION = 1000; // after other filters, so the VPN has the last word
 
 const DEFAULTS = {
-  tabsMode: "off", // regular tabs: "all" | "list" (specific list only) | "off"
+  tabsMode: "list", // regular tabs: "all" | "list" (specific list only) | "off"
   dockApps: false, // route dock apps
   useExceptions: false, // skip tabs on sites in the exception list
   specificList: "[]", // JSON array of sites

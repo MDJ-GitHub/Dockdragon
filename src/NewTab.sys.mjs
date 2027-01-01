@@ -35,7 +35,11 @@ export const NewTab = {
     }
     initDone = true;
     // loads the news refresher at startup, so its timer runs before any new tab is opened
-    ChromeUtils.importESModule("resource:///modules/dockdragon/DockdragonNewTabParent.sys.mjs");
+    try {
+      ChromeUtils.importESModule("resource:///modules/dockdragon/DockdragonNewTabParent.sys.mjs");
+    } catch (e) {
+      console.error("[Dockdragon] news refresher unavailable", e);
+    }
     const file = Cc["@mozilla.org/chrome/chrome-registry;1"]
       .getService(Ci.nsIChromeRegistry)
       .convertChromeURL(Services.io.newURI(CONTENT + "index.html"));

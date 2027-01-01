@@ -143,6 +143,8 @@ try { apply(JSON.parse(Services.prefs.getStringPref(PREF))); } catch {}
 export const DockdragonNewTabRefresh = {
   init(downloads) {
     net = downloads;
+    // the stories are only kept in memory: fill them shortly after startup
+    setTimeout(refresh, 15000);
   },
 
   async picture(url) {

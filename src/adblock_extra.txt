@@ -208,3 +208,94 @@ adblock.turtlecute.org##.adbox.banner_ads.adsbox
 adblock.turtlecute.org##.textads
 /pagead.js$domain=adblock.turtlecute.org
 /widget/ads.
+
+# --- Added 2026-12-28: ad networks, trackers, telemetry, consent and affiliate redirects
+# (block the host and its subdomains; a '#' in front switches a line off)
+0.0.0.0 advertising-api-eu.amazon.com
+0.0.0.0 ads.microsoft.com
+0.0.0.0 c.bing.com
+0.0.0.0 api.vungle.com
+0.0.0.0 vungle.com
+0.0.0.0 liftoff.io
+0.0.0.0 udc.yahoo.com
+0.0.0.0 advertising.yandex.ru
+0.0.0.0 inmobi.com
+0.0.0.0 ironsource.mobi
+0.0.0.0 s.youtube.com
+0.0.0.0 pangleglobal.com
+0.0.0.0 tagmanager.google.com
+0.0.0.0 eu.posthog.com
+0.0.0.0 rudderstack.com
+0.0.0.0 snowplowanalytics.com
+0.0.0.0 fingerprintjs.com
+0.0.0.0 app.appsflyer.com
+0.0.0.0 adjust.com
+0.0.0.0 bnc.lt
+0.0.0.0 kochava.com
+0.0.0.0 control.kochava.com
+0.0.0.0 juicyads.com
+0.0.0.0 connect.facebook.net
+0.0.0.0 graph.facebook.com
+0.0.0.0 tr.facebook.com
+0.0.0.0 graph.instagram.com
+0.0.0.0 sc-analytics.appspot.com
+0.0.0.0 snap.licdn.com
+0.0.0.0 ads-api.x.com
+0.0.0.0 analytics.x.com
+0.0.0.0 d.reddit.com
+0.0.0.0 mon.byteoversea.com
+0.0.0.0 mon.tiktokv.com
+0.0.0.0 widgets.pinterest.com
+0.0.0.0 advertising.apple.com
+0.0.0.0 xp.apple.com
+0.0.0.0 ads.huawei.com
+0.0.0.0 ngfts.lge.com
+0.0.0.0 settings-win.data.microsoft.com
+0.0.0.0 vortex-win.data.microsoft.com
+0.0.0.0 watson.telemetry.microsoft.com
+0.0.0.0 browser.events.data.msn.com
+0.0.0.0 device-metrics-us.amazon.com
+0.0.0.0 device-metrics-us-2.amazon.com
+0.0.0.0 mads-eu.amazon.com
+0.0.0.0 ads.roku.com
+0.0.0.0 cdn.cookielaw.org
+0.0.0.0 geolocation.onetrust.com
+0.0.0.0 privacyportal.onetrust.com
+0.0.0.0 consent.cookiebot.com
+0.0.0.0 consentcdn.cookiebot.com
+0.0.0.0 cookiebot.com
+0.0.0.0 consent.trustarc.com
+0.0.0.0 sdk.privacy-center.org
+0.0.0.0 cdn.privacy-mgmt.com
+0.0.0.0 app.usercentrics.eu
+0.0.0.0 cmp.inmobi.com
+0.0.0.0 cmp.osano.com
+0.0.0.0 s.skimresources.com
+0.0.0.0 go.skimresources.com
+0.0.0.0 redirector.skimresources.com
+0.0.0.0 redirect.viglink.com
+0.0.0.0 cdn.viglink.com
+0.0.0.0 api.viglink.com
+0.0.0.0 cdn.optimizely.com
+0.0.0.0 api.optimizely.com
+0.0.0.0 cdn.dynamicyield.com
+0.0.0.0 st.dynamicyield.com
+0.0.0.0 widget.intercom.io
+0.0.0.0 js.driftt.com
+0.0.0.0 sdk.iad-01.braze.com
+0.0.0.0 cdn.onesignal.com
+0.0.0.0 api.onesignal.com
+0.0.0.0 static.klaviyo.com
+0.0.0.0 a.klaviyo.com
+0.0.0.0 dai.google.com
+0.0.0.0 g.jwpsrv.com
+0.0.0.0 prd.jwpltx.com
+0.0.0.0 bea4.v.fwmrm.net
+0.0.0.0 2975c.v.fwmrm.net
+
+# --- Left off on purpose: blocking these is known to break things. Remove the # to use one.
+# 0.0.0.0 redirector.googlevideo.com   (YouTube video servers are chosen through it: videos can stop loading)
+# 0.0.0.0 i.instagram.com   (Instagram's web app uses it for parts of its API)
+# 0.0.0.0 clientstream.launchdarkly.com   (feature flags: some web apps and dashboards misbehave without it)
+# 0.0.0.0 click.mailchimp.com   (link-tracking redirect: links in Mailchimp emails stop opening)
+# 0.0.0.0 ssl.p.jwpcdn.com   (hosts the JW Player library: video players on many news sites stop working)

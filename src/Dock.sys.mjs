@@ -5,6 +5,8 @@ import { IconFinder } from "resource:///modules/dockdragon/IconFinder.sys.mjs";
 import { CSS } from "resource:///modules/dockdragon/Style.sys.mjs";
 import { PinDialog } from "resource:///modules/dockdragon/PinDialog.sys.mjs";
 import { Store } from "resource:///modules/dockdragon/Store.sys.mjs";
+import { DockShortcuts } from "resource:///modules/dockdragon/DockShortcuts.sys.mjs";
+import { DockGroups } from "resource:///modules/dockdragon/DockGroups.sys.mjs";
 import { Mute } from "resource:///modules/dockdragon/Mute.sys.mjs";
 import { UnreadReminder } from "resource:///modules/dockdragon/UnreadReminder.sys.mjs";
 import { Tray } from "resource:///modules/dockdragon/Tray.sys.mjs";
@@ -89,6 +91,10 @@ const MENU_GLYPHS = {
   importSettings: `<path d='M2.5 9.5v3.2c0 .5.4.8.8.8h9.4c.4 0 .8-.3.8-.8V9.5' ${STROKE}/><path d='M8 2.5V10M5.2 7.3L8 10l2.8-2.7' ${STROKE}/>`,
   // window with a bar chart (Task Manager)
   taskManager: `<rect x='2' y='2.5' width='12' height='11' rx='1.8' ${STROKE}/><path d='M5.2 11V8.5M8 11V5.5M10.8 11V7.2' ${STROKE}/>`,
+  // stacked tiles (Dock Groups)
+  groups: `<rect x='5' y='5' width='9' height='9' rx='2.5' ${STROKE}/><path d='M11 2.5H4.8A2.3 2.3 0 0 0 2.5 4.8V11' ${STROKE}/>`,
+  // nuclear sign (Destroy a Dock Group)
+  nuke: `<circle cx='8' cy='8' r='1.4' fill='currentColor'/><path d='M6.7 5.7L4.500 1.9a7 7 0 0 1 7 0L9.300 5.700a2.6 2.6 0 0 0-2.6 0zM10.6 8H15a7 7 0 0 1-3.5 6.100L9.3 10.300A2.6 2.6 0 0 0 10.6 8zM6.7 10.3l-2.2 3.800A7 7 0 0 1 1 8h4.400a2.6 2.6 0 0 0 1.300 2.300z' fill='currentColor'/>`,
   // alarm clock (Unread Reminder)
   reminder: `<circle cx='8' cy='9' r='5' ${STROKE}/><path d='M8 6.5V9l1.8 1.2M2.2 4.2l2.3-2M13.8 4.2l-2.3-2' ${STROKE}/>`,
   // bell with a slash (Do Not Disturb, Mute)
@@ -97,6 +103,23 @@ const MENU_GLYPHS = {
   toggle: `<rect x='1.5' y='4.5' width='13' height='7' rx='3.5' ${STROKE}/><circle cx='11' cy='8' r='1.8' fill='currentColor'/>`,
 };
 const iconAttrs = (name, cls) => ({ class: cls, "data-dd-glyph": name });
+
+// Shows a dock app's own icon on its menu entry. Apps without one get the same
+// coloured letter as on the dock.
+function setAppIcon(item, app) {
+  const letter = (app.name[0] || "?").toUpperCase().replace(/[<>&]/g, "?");
+  const url =
+    app.icon ||
+    "data:image/svg+xml," +
+      encodeURIComponent(
+        `<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'>` +
+          `<rect width='16' height='16' rx='4' fill='${colorFor(app.name)}'/>` +
+          `<text x='8' y='12' font-size='11' font-family='sans-serif' text-anchor='middle' fill='white'>${letter}</text></svg>`
+      );
+  item.classList.add("menuitem-iconic");
+  item.setAttribute("image", url);
+  item.style.setProperty("--menuitem-icon", `url("${url.replace(/"/g, "%22")}")`);
+}
 
 // Colour helpers. Computed colours come back as rgb(), rgba() or color(srgb).
 function parseColor(color) {
@@ -416,7 +439,13 @@ export const Dock = {
         ? 0
         : await Store.allocateContainerId();
       const app = await Store.add(fields);
-      apps.launch(app).catch(e => console.error("[Dockdragon] launch failed", e));
+      // Let the slide and the pop finish first: opening the app moves the dock.
+      // A new app only zooms in, so that move is not animated either.
+      noSlideUntil = Date.now() + 3000;
+      win.setTimeout(
+        () => apps.launch(app).catch(e => console.error("[Dockdragon] launch failed", e)),
+        400
+      );
     };
     // The page the app shows now, if it is a normal web page.
     const currentPageOf = app => {
@@ -459,6 +488,7 @@ export const Dock = {
           `Remove "${app.name}" from the dock? Its saved logins and data will be deleted.`
         )
       ) {
+        await DockGroups.vanish(win, list.querySelector(`[data-app-id="${app.id}"]`));
         const removed = await Store.remove(app.id);
         if (removed) {
           Compat.removeContainer(removed.userContextId);
@@ -477,7 +507,7 @@ export const Dock = {
       );
     };
     // Hide: off the dock, but the app keeps running. Show it again from the
-    // "Show/Hide Dock Apps" button or the Hide/Show submenu of the dock menu.
+    // "Show/Hide Dock Items" button or the Hide/Show submenu of the dock menu.
     const setAppShown = async (app, shown) => {
       if (!shown && apps.activeAppId() === app.id) {
         apps.leave();
@@ -577,6 +607,28 @@ export const Dock = {
     };
     editItem.addEventListener("command", () => menuApp && editApp(menuApp));
     hideItem.addEventListener("command", () => menuApp && setAppShown(menuApp, false));
+    DockShortcuts.attach(win, list);
+    DockGroups.attach(win, list, {
+      setAppEnabled,
+      resetApp,
+      paint: popup => paintIcons(win, popup),
+      item(label, glyph, run) {
+        const m = xul("menuitem", { label, ...(glyph && iconAttrs(glyph, "menuitem-iconic")) });
+        m.addEventListener("command", run);
+        return m;
+      },
+      submenu(label, glyph, fill) {
+        const menu_ = xul("menu", { label, ...(glyph && iconAttrs(glyph, "menu-iconic")) });
+        const popup = xul("menupopup");
+        popup.addEventListener("popupshowing", e => {
+          e.stopPropagation();
+          popup.replaceChildren();
+          fill(popup);
+        });
+        menu_.append(popup);
+        return menu_;
+      },
+    });
     disableItem.addEventListener(
       "command",
       () => menuApp && setAppEnabled(menuApp, !!menuApp.disabled)
@@ -691,7 +743,7 @@ export const Dock = {
         [icon]
       );
     };
-    const appsButton = footButton("Show/Hide Dock Apps", GLYPHS.apps);
+    const appsButton = footButton("Show/Hide Dock Items", GLYPHS.apps);
     const optionsButton = footButton("Dockdragon Options", GLYPHS.options);
     const firefoxButton = footButton("Firefox Menu", GLYPHS.firefox);
     footer.append(appsButton, optionsButton, firefoxButton);
@@ -732,7 +784,55 @@ export const Dock = {
     //   bar the window buttons move into the dock.
     // - horizontal tabs: only the address and bookmarks bars go, so the tab
     //   strip keeps its own window buttons.
+    // The window buttons slide in from the screen edge while the dock apps
+    // slide down to make room, and the other way round on a regular tab.
+    let noSlideUntil = 0;
+    const slideControls = change => {
+      if (Date.now() < noSlideUntil) {
+        change();
+        return;
+      }
+      const controls = doc.getElementById("dd-controls");
+      const main = doc.getElementById("dd-scrollwrap");
+      const before = main?.getBoundingClientRect().top;
+      const height = controls?.getBoundingClientRect().height;
+      const root = doc.documentElement;
+      const had = root.hasAttribute("dockdragon-window-controls");
+      change();
+      if (!main || win.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+      }
+      const dy = before - main.getBoundingClientRect().top;
+      if (Math.abs(dy) < 1) {
+        return;
+      }
+      const timing = { duration: 220, easing: "ease-out" };
+      const away = `translateX(${Store.settings.dockPosition === "right" ? "" : "-"}100%)`;
+      main.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], timing);
+      // the apps always slide; the window buttons only when they come or go
+      if (!controls || had === root.hasAttribute("dockdragon-window-controls")) {
+        return;
+      }
+      if (dy < 0) {
+        controls.animate([{ transform: away }, { transform: "none" }], timing);
+      } else {
+        // already hidden by now: keep it on screen, out of the flow, to leave
+        Object.assign(controls.style, { display: "flex", position: "absolute", top: "0", left: "0", right: "0", height: `${height}px` });
+        const done = () => controls.removeAttribute("style");
+        controls.animate([{ transform: "none" }, { transform: away }], timing).finished.then(done, done);
+      }
+    };
+    let chromeQueued = false;
     const updateChrome = () => {
+      if (!chromeQueued) {
+        chromeQueued = true;
+        win.requestAnimationFrame(() => {
+          chromeQueued = false;
+          slideControls(applyChrome);
+        });
+      }
+    };
+    const applyChrome = () => {
       const root = doc.documentElement;
       const inApp = !!apps.activeAppId() && !Store.settings.showToolbarInApps;
       const vertical = Compat.hasVerticalTabs();
@@ -756,15 +856,21 @@ export const Dock = {
         return;
       }
       for (const app of Store.apps) {
-        const item = xul("menuitem", { type: "checkbox", label: app.name });
-        if (!app.hidden) {
-          item.setAttribute("checked", "true");
-        }
+        // no type="checkbox": its tick would take the place of the app's icon
+        const label = app.name + DockGroups.note(app, "show");
+        // the tick sits at the far right, like in the main options menu
+        const item = xul("menuitem", { label, acceltext: app.hidden ? "" : "\u2713" });
+        setAppIcon(item, app);
         item.addEventListener("command", () => Store.setAppHidden(app.id, !app.hidden));
         appsMenu.append(item);
       }
     });
     dock.appendChild(appsMenu);
+    appsMenu.addEventListener("popupshowing", e => {
+      if (e.target === appsMenu) {
+        DockGroups.addTicks(win, appsMenu);
+      }
+    });
     appsButton.addEventListener("click", () =>
       appsMenu.openPopup(appsButton, popupSide())
     );
@@ -809,12 +915,10 @@ export const Dock = {
         }
         for (const app of Store.apps) {
           const item = xul("menuitem", {
-            type: "checkbox",
             label: app.name + (note?.(app) || ""),
+            acceltext: isOn(app) ? "\u2713" : "",
           });
-          if (isOn(app)) {
-            item.setAttribute("checked", "true");
-          }
+          setAppIcon(item, app);
           item.addEventListener("command", () => toggle(app, !isOn(app)));
           popup.append(item);
         }
@@ -826,7 +930,7 @@ export const Dock = {
     // right-click on the dock, and the submenu in an app's right-click menu.
     const fillOptions = popup => {
       const reloadItem = xul("menuitem", {
-        label: "Reload All Dock Apps",
+        label: "Reload all Dock Apps",
         ...iconAttrs("reload", "menuitem-iconic"),
       });
       reloadItem.addEventListener("command", () => apps.reloadAll());
@@ -870,9 +974,21 @@ export const Dock = {
       });
       // Unread Reminder (UnreadReminder.sys.mjs), under Do not Disturb.
       UnreadReminder.init();
-      const reminderItem = tickItem("Unread Reminder", "reminder", () => {
-        UnreadReminder.toggle(win).catch(e => console.error("[Dockdragon] Unread Reminder", e));
+      const reminderItem = xul("menu", {
+        label: "Unread Reminder",
+        ...iconAttrs("reminder", "menu-iconic"),
       });
+      const reminderPopup = xul("menupopup");
+      const reminderChoices = UnreadReminder.choices.map(([value, label]) => {
+        const item = xul("menuitem", { label, type: "radio" });
+        item.addEventListener("command", e => {
+          e.stopPropagation();
+          UnreadReminder.set(value);
+        });
+        reminderPopup.append(item);
+        return [value, item];
+      });
+      reminderItem.append(reminderPopup);
       // Opens Firefox's own task manager (about:processes), or goes to it if it
       // is already open.
       const taskManagerItem = xul("menuitem", {
@@ -976,26 +1092,26 @@ export const Dock = {
       // opened by one separator of its own.
       const lastSeparator = xul("menuseparator");
       popup.append(
-        reloadItem,
+        dndItem,
         toolbarItem,
         autoHideItem,
-        dndItem,
-        reminderItem,
         badgesItem,
+        reminderItem,
         xul("menuseparator"),
+        DockGroups.menu(win),
         appChecklist(
-          "Show/Hide Dock Apps",
+          "Show/Hide Dock Items",
           "eye",
           app => !app.hidden,
           setAppShown,
-          app => (app.disabled ? " (disabled)" : "")
+          app => DockGroups.note(app, "show")
         ),
         appChecklist(
           "Enable/Disable Dock Apps",
           "toggle",
           app => !app.disabled,
           setAppEnabled,
-          app => (app.hidden ? " (hidden)" : "")
+          app => DockGroups.note(app, "enable")
         ),
         xul("menuseparator"),
         sizeMenu.submenu,
@@ -1004,6 +1120,7 @@ export const Dock = {
         lastSeparator,
         manageDataMenu,
         autostartItem,
+        reloadItem,
         taskManagerItem,
         quitItem
       );
@@ -1016,6 +1133,11 @@ export const Dock = {
         ).Features.addMenus(win, popup, lastSeparator);
       } catch (e) {
         console.error("[Dockdragon] optional features menu unavailable", e);
+      }
+      // Built-in Dock Apps sits just under Icon Size, not with the other features.
+      const builtIn = [...popup.children].find(n => n.getAttribute("label") === "Built-in Dock Apps");
+      if (builtIn) {
+        iconMenu.submenu.after(builtIn);
       }
       popup.addEventListener("popupshowing", e => {
         if (e.target !== popup) {
@@ -1040,7 +1162,9 @@ export const Dock = {
         } catch (e) {
           console.error("[Dockdragon] Do Not Disturb state unavailable", e);
         }
-        setTick(reminderItem, UnreadReminder.isOn());
+        for (const [value, item] of reminderChoices) {
+          item.toggleAttribute("checked", value === UnreadReminder.minutes());
+        }
         reminderItem.setAttribute("label", UnreadReminder.label());
         // read fresh each time, so a change made in the tray shows here too
         setTick(autostartItem, Tray.isAutostart());
@@ -1068,6 +1192,46 @@ export const Dock = {
     fillOptions(appOptionsPopup);
     appOptions.appendChild(appOptionsPopup);
     menu.append(xul("menuseparator"), appOptions);
+
+    // The same submenu for the dock group menu (DockGroups.sys.mjs).
+    const groupOptions = xul("menu", {
+      label: "Dockdragon Options",
+      ...iconAttrs("options", "menu-iconic"),
+    });
+    const groupOptionsPopup = xul("menupopup");
+    fillOptions(groupOptionsPopup);
+    groupOptions.appendChild(groupOptionsPopup);
+    win.dockdragonGroupOptions = groupOptions;
+
+    // Esc on one of our cards closes only the card. The key is used up here, so
+    // nothing behind the card (the window itself) gets to act on it.
+    win.addEventListener(
+      "keydown",
+      e => {
+        if (e.key !== "Escape") {
+          return;
+        }
+        const dlg = [...doc.querySelectorAll('dialog[id^="dd-"]')].findLast(d => d.open);
+        if (!dlg) {
+          return;
+        }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.repeat) {
+          return;
+        }
+        const popup = dlg.querySelector(":popover-open");
+        if (popup) {
+          popup.hidePopover(); // the emoji picker first
+          return;
+        }
+        // the cards animate their own closing when they handle "cancel"
+        if (dlg.dispatchEvent(new win.Event("cancel", { cancelable: true }))) {
+          dlg.close();
+        }
+      },
+      true
+    );
 
     // Windows shows its own Restore / Move / Close menu for a right-click on
     // draggable space unless the page claims the click. So claim every
@@ -1319,6 +1483,9 @@ export const Dock = {
     };
     let lastColor = null;
     let dialogRetry = 0;
+    let pendingColor = "";
+    let pendingSince = 0;
+    let confirmTimer = 0;
     const applyTheme = () => {
       // Keep the colour we already have while the toolbox is collapsed.
       if (root.hasAttribute("dockdragon-hide-toolbar")) {
@@ -1334,6 +1501,21 @@ export const Dock = {
       }
       const bg = sampleFrameColor();
       const fg = sampleTextColor(bg);
+      // While the toolbar is being redrawn the sampled pixel can be anything for
+      // a moment (white, a highlight, a button). Wait until a change holds.
+      const next = cssColor(bg) + "|" + cssColor(fg);
+      if (lastColor && next !== lastColor) {
+        if (next !== pendingColor) {
+          pendingColor = next;
+          pendingSince = Date.now();
+        }
+        if (Date.now() - pendingSince < 350) {
+          win.clearTimeout(confirmTimer);
+          confirmTimer = win.setTimeout(applyTheme, 400);
+          return;
+        }
+      }
+      pendingColor = "";
       const dark = luma(bg) < 128;
       themeIsDark = dark;
       dock.style.setProperty("--dd-bg", cssColor(bg));

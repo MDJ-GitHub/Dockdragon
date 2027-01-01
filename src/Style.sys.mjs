@@ -474,6 +474,7 @@ export const CSS = `
   gap: 14px;
   padding: 12px;
   border-radius: 12px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
   background: color-mix(in srgb, currentColor 7%, transparent);
 }
 #dd-pin .dd-tile {

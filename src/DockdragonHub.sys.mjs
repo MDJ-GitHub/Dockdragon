@@ -275,9 +275,13 @@ export const DockdragonHub = {
     parent.addEventListener("popupshown", paint);
     const popup = doc.createXULElement("menupopup");
     const item = doc.createXULElement("menuitem");
-    item.setAttribute("type", "checkbox");
+    item.setAttribute("class", "menuitem-iconic");
+    item.setAttribute("image", CONTENT + "emailclienticon.png");
+    item.style.setProperty("--menuitem-icon", `url("${CONTENT}emailclienticon.png")`);
     item.setAttribute("label", "Dockdragon Hub");
-    popup.addEventListener("popupshowing", () => item.toggleAttribute("checked", enabled()));
+    popup.addEventListener("popupshowing", () =>
+      item.setAttribute("acceltext", enabled() ? "\u2713" : "")
+    );
     item.addEventListener("command", () => {
       const next = !enabled();
       added = false;

@@ -2,6 +2,7 @@
 // inside the browser window (no extra chrome files needed).
 
 import { Compat } from "resource:///modules/dockdragon/Compat.sys.mjs";
+import { Store } from "resource:///modules/dockdragon/Store.sys.mjs";
 import { IconFinder } from "resource:///modules/dockdragon/IconFinder.sys.mjs";
 
 const MODE_TEXT = {
@@ -32,6 +33,17 @@ const INJECTIONS = [
     example: 'const unreadCount = document.querySelectorAll(".unread").length;',
   },
 ];
+
+// A name that is taken gets the next free number: "Name 2", "Name 3" ...
+function freeName(name) {
+  const taken = new Set(Store.apps.map(a => a.name.toLowerCase()));
+  const base = name.trim();
+  let free = base;
+  for (let n = 2; free && taken.has(free.toLowerCase()); n++) {
+    free = `${base} ${n}`;
+  }
+  return free;
+}
 
 export const PinDialog = {
   // Resolves with { name, url, sleepMinutes, useDefaultSession, iconMode,
@@ -78,9 +90,16 @@ export const PinDialog = {
 
       // ---- Basics ----
       const nameIn = el("input", { type: "text", id: "dd-name" });
-      nameIn.value = existing ? existing.name : curName;
+      nameIn.value = existing ? existing.name : freeName(curName);
+      if (!existing) {
+        // a taken name typed by hand is numbered on leaving the field
+        nameIn.addEventListener("change", () => (nameIn.value = freeName(nameIn.value)));
+      }
       const urlIn = el("input", { type: "text", id: "dd-url" });
       urlIn.value = existing ? existing.url : curUrl;
+      // The Hub's address is built in: shown, not editable, not validated.
+      const builtin = existing?.id === "dockdragon-hub";
+      urlIn.readOnly = builtin;
       const originBtn = el("button", {
         type: "button",
         class: "dd-origin-btn",
@@ -325,7 +344,7 @@ export const PinDialog = {
                 el("div", { class: "dd-seg" }, [
                   segItem("current", "Current"),
                   segItem("dynamic", "Dynamic"),
-                  segItem("manual", "Manual"),
+                  segItem("manual", "Custom"),
                 ]),
                 status,
               ]),
@@ -370,8 +389,11 @@ export const PinDialog = {
         if (busy) {
           return;
         }
+        if (!existing) {
+          nameIn.value = freeName(nameIn.value);
+        }
         const name = nameIn.value.trim();
-        const url = Compat.normalizeUrl(urlIn.value);
+        const url = builtin ? existing.url : Compat.normalizeUrl(urlIn.value);
         if (!name) {
           error.textContent = "Enter a name.";
           return;

@@ -123,8 +123,133 @@ const CSS = `
 }
 `;
 
+// A small shake for the dragged dock item when it is let go. Apps and Dock Group tiles.
+const ITEM = "[data-app-id], .ddg-tile";
+
+function shake(win, node) {
+  if (!node || win.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+  const x = px => ({ transform: `translateX(${px}px) rotate(${px * 2}deg)` });
+  node.animate([x(0), x(-3), x(3), x(-2), x(2), x(0)], { duration: 320, easing: "ease-in-out" });
+}
+
+function attachDragShake(win, list) {
+  let drag = null; // { node, id, group, y, moved, touched }
+  const again = d =>
+    d.id
+      ? list.querySelector(`[data-app-id="${d.id}"]`)
+      : list.querySelector(`.ddg[data-group="${d.group}"] > .ddg-tile`);
+
+  list.addEventListener(
+    "pointerdown",
+    e => {
+      const node = e.button === 0 && e.target.closest?.(ITEM);
+      if (node) {
+        const id = node.dataset.appId;
+        drag = { node, id, group: node.parentNode.dataset.group, y: e.clientY, moved: false };
+      }
+    },
+    true
+  );
+  win.addEventListener(
+    "pointermove",
+    e => {
+      if (!drag || (!drag.moved && Math.abs(e.clientY - drag.y) < 6)) {
+        return;
+      }
+      drag.moved = true;
+    },
+    true
+  );
+  const end = () => {
+    const last = drag;
+    drag = null;
+    if (last?.moved) {
+      // after the dock and the groups have put everything in place
+      win.setTimeout(() => shake(win, again(last)), 10);
+    }
+  };
+  win.addEventListener("pointerup", end, true);
+  win.addEventListener("pointercancel", end, true);
+}
+
+// Items slide to their new place when something is added, removed or moved:
+// apps, Dock Group circles and the add button.
+function attachSlide(win, root) {
+  const MS = 160;
+  // The middle of an item and its layout height: neither changes while it is
+  // zooming in, so a half-grown item is not taken for one that has moved.
+  const within = node => {
+    const area = root.querySelector("#dd-scrollwrap") || root;
+    const r = node.getBoundingClientRect();
+    return { top: r.top + r.height / 2 - area.getBoundingClientRect().top, height: node.offsetHeight };
+  };
+  const seen = () =>
+    new Map(
+      Array.from(root.querySelectorAll("[data-app-id], .ddg-tile, .dd-add"), node => [
+        node.dataset.appId || node.parentNode.dataset.group || "add",
+        // measured from the top of the list area, so that the whole area
+        // moving (window buttons appearing) is not mistaken for a change
+        { node, box: within(node) },
+      ]).filter(([, item]) => item.box.height)
+    );
+  let last = seen();
+  let queued = false;
+  const settle = () => {
+    queued = false;
+    const now = seen();
+    // Something was added? Then nothing may travel further than one slot, and
+    // the add button starts exactly one slot above where it ends up.
+    const added = [...now.keys()].some(key => key !== "add" && !last.has(key));
+    if (!win.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const [key, { node, box }] of now) {
+        let dy = last.has(key) ? last.get(key).box.top - box.top : 0;
+        if (added && last.has(key)) {
+          const slot = box.height + 4;
+          dy = key === "add" ? -slot : Math.max(-slot, Math.min(slot, dy));
+        }
+        if (Math.abs(dy) > 1) {
+          root.ddSlidingUntil = Date.now() + MS;
+          node.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], {
+            duration: MS,
+            easing: "ease-out",
+          });
+        }
+      }
+    }
+    last = now;
+  };
+  // Next frame, when the dock and the groups have finished rearranging.
+  new win.MutationObserver(() => {
+    if (!queued) {
+      queued = true;
+      win.requestAnimationFrame(settle);
+    }
+  }).observe(root, { childList: true, subtree: true });
+  // Scrolling moves everything without changing the order.
+  root.addEventListener("scroll", () => (last = seen()), true);
+  win.addEventListener("resize", () => (last = seen()));
+  // Fresh positions at every click, in case something moved without a change
+  // to the list (a group that had just slid open, for one).
+  root.addEventListener("pointerdown", () => (last = seen()), true);
+  // A group has finished sliding shut: the others are already where they belong.
+  root.addEventListener("dd-settled", () => (last = seen()));
+}
+
 export const DockList = {
   attach(win, { main, list, reorder, openApp }) {
+    // Extra animation only: an error here must not stop the dock.
+    try {
+      attachDragShake(win, list);
+    } catch (e) {
+      console.error("[Dockdragon] drag shake unavailable", e);
+    }
+    try {
+      attachSlide(win, main);
+    } catch (e) {
+      console.error("[Dockdragon] slide animation unavailable", e);
+    }
     const doc = win.document;
     if (doc.getElementById("dd-scrollwrap")) {
       return;
@@ -289,22 +414,48 @@ export const DockList = {
     const appButtons = () => Array.from(list.querySelectorAll(".dd-app[data-app-id]"));
 
     // Moves the dragged button to where the pointer is.
+    const groupAt = y =>
+      Array.from(list.querySelectorAll(".ddg")).find(box => {
+        const r = box.getBoundingClientRect();
+        return r.height && y >= r.top && y <= r.bottom;
+      });
+
     const place = () => {
+      if (Date.now() < (main.ddSlidingUntil || 0)) {
+        win.setTimeout(() => drag && place(), 60);
+        return;
+      }
       const { button, lastY } = drag;
-      const others = appButtons().filter(b => b !== button);
-      const next = others.find(b => {
-        const r = b.getBoundingClientRect();
+      // Inside an open group the app takes a place among that group's apps. On the
+      // group's tile it stays still and joins the group when let go. Anywhere else
+      // it moves between whole dock items, never into a group.
+      const box = groupAt(lastY);
+      let parent = list;
+      if (box) {
+        const oval = box.querySelector(":scope > .ddg-oval");
+        const r = oval?.getBoundingClientRect();
+        if (!r?.height || lastY < r.top || lastY > r.bottom) {
+          return;
+        }
+        parent = oval;
+      }
+      const others = [...parent.children].filter(
+        n => n !== button && n.matches(".ddg, [data-app-id]") && n.offsetHeight
+      );
+      const next = others.find(n => {
+        const r = n.getBoundingClientRect();
         return lastY < r.top + r.height / 2;
       });
       if (next) {
         if (button.nextElementSibling !== next) {
-          list.insertBefore(button, next);
+          next.before(button);
         }
       } else if (others.length) {
-        const last = others[others.length - 1];
-        if (last.nextElementSibling !== button) {
-          last.after(button);
+        if (others.at(-1).nextElementSibling !== button) {
+          others.at(-1).after(button);
         }
+      } else if (button.parentNode !== parent) {
+        parent.append(button);
       }
     };
 
@@ -326,15 +477,24 @@ export const DockList = {
       state.button.classList.remove("dd-dragging");
       dock.removeAttribute("dd-reordering");
       suppressClick = true;
+      const target = commit ? groupAt(state.lastY) : null;
+      const dropped = () =>
+        commit &&
+        list.dispatchEvent(
+          new win.CustomEvent("dd-drop", {
+            detail: { id: state.button.getAttribute("data-app-id"), group: target?.dataset.group },
+          })
+        );
       win.setTimeout(() => (suppressClick = false), 80);
       const ids = appButtons().map(b => b.getAttribute("data-app-id"));
-      if (commit && ids.join() !== state.originalIds.join()) {
-        reorder(ids);
+      if (commit) {
+        dropped(); // groups first: they read their places from what is on screen
+        if (ids.join() !== state.originalIds.join()) {
+          reorder(ids);
+        }
       } else {
-        for (const node of state.originalNodes) {
-          if (node.isConnected) {
-            list.append(node); // back to where everything was
-          }
+        for (const [parent, nodes] of state.originalNodes) {
+          parent.append(...nodes); // back to where everything was
         }
       }
     };
@@ -355,7 +515,7 @@ export const DockList = {
         const rect = drag.button.getBoundingClientRect();
         drag.started = true;
         drag.offsetY = drag.startY - rect.top;
-        drag.originalNodes = Array.from(list.children);
+        drag.originalNodes = [list, ...list.querySelectorAll(".ddg-oval")].map(p => [p, [...p.children]]);
         drag.originalIds = appButtons().map(b => b.getAttribute("data-app-id"));
         const ghost = drag.button.cloneNode(true);
         ghost.classList.add("dd-ghost");

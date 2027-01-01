@@ -202,9 +202,9 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 
 /* ---------- events, right under the search bar ---------- */
 .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 14px; margin: 8px 0 0 6px; color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .65); font-size: 13px; }
-.today-strip { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.today-strip { flex: none; display: flex; flex-direction: column; gap: 6px; max-height: 18vh; overflow-y: auto; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
 .today-strip:empty { display: none; }
-.t-item { display: inline-flex; align-items: center; gap: 6px; }
+.t-item { display: flex; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
 
 /* ---------- custom dropdowns (engine, AI) with icons ---------- */
 .dd { position: relative; align-self: center; }
@@ -273,6 +273,7 @@ html.intro .onboard { animation: intro-news .9s cubic-bezier(.2, .8, .2, 1) .25s
   overflow-y: hidden;
   overscroll-behavior: contain;
   scrollbar-width: none;
+  padding-right: 170px;   /* room at the far end for "Load more" */
 }
 .grid::-webkit-scrollbar { display: none; }
 .card {
@@ -390,7 +391,6 @@ html.intro .onboard { animation: intro-news .9s cubic-bezier(.2, .8, .2, 1) .25s
 .stage, .meta { transition: opacity .4s ease, visibility 0s; }
 .side .card { transition: transform .5s ease; }
 html.focus #scrim { opacity: .15; }
-html.focus #settingsBtn { visibility: hidden; }   /* keeps its space, so the search bar does not resize */
 html.focus .stage, html.focus .meta { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s ease, visibility 0s linear .4s; }
 html.focus .side .card { transform: translateX(-110%); }
 
@@ -532,8 +532,9 @@ html[data-blur="off"] .onboard, html[data-blur="off"] dialog { background: var(-
 
 /* tabs of the interests card */
 .ob-head { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; }
-.ob-head h2, .ob-head p { grid-column: 1; }
-.ob-tabs { grid-column: 2; grid-row: 1 / span 2; align-self: start; display: flex; gap: 6px; }
+.ob-head h2 { grid-column: 1; }
+.ob-head p { grid-column: 1 / -1; }
+.ob-tabs { grid-column: 2; grid-row: 1; align-self: start; display: flex; gap: 6px; }
 .ob-tabs button, #ytList button, .del { border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--text); cursor: pointer; }
 .ob-tabs button { padding: 6px 12px; }
 .ob-tabs button[aria-pressed="true"] { background: var(--text); color: var(--panel-solid); }
@@ -602,5 +603,11 @@ html[data-blur="off"] .onboard, html[data-blur="off"] dialog { background: var(-
 #pinsDlg { width: min(900px, 92vw); }
 #pinsList { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-rows: 200px; gap: 12px; max-height: 60vh; overflow-y: auto; margin-bottom: 12px; }
 #pinsNone[hidden] { display: none; }
-html.focus #pinsBtn { visibility: hidden; }
 #pinsClose { padding: 7px 18px; border: 0; border-radius: 10px; background: var(--text); color: var(--panel-solid); font-weight: 600; cursor: pointer; }
+
+/* sliding sections, and the faint "Load more" at the end of the news */
+.onboard { overflow: clip; }
+.more { position: absolute; top: 50%; right: 18px; transform: translateY(-50%); z-index: 3; color: #111; background: #fff; box-shadow: 0 4px 22px rgba(0, 0, 0, .45); animation: more-in .45s cubic-bezier(.2, .8, .2, 1); }
+.more:hover, .more:focus-visible { background: #e8f0ff; }
+@keyframes more-in { from { transform: translate(140%, -50%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .more { animation: none; } }

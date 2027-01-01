@@ -49,7 +49,16 @@ function download(spec, limit, truncate) {
       onStartRequest(request) {
         // after redirects: still an allowed address, and not an error page
         const http = request.QueryInterface(Ci.nsIHttpChannel);
-        if (!allowed(http.URI) || !http.requestSucceeded) {
+        // with no response at all (DNS, TLS, offline, blocked) requestSucceeded throws;
+        // onStopRequest then reports that failure
+        if (!Components.isSuccessCode(request.status)) {
+          return;
+        }
+        let ok = false;
+        try {
+          ok = allowed(http.URI) && http.requestSucceeded;
+        } catch (e) {}
+        if (!ok) {
           request.cancel(Cr.NS_ERROR_ABORT);
         }
       },
@@ -110,11 +119,26 @@ DockdragonNewTabRefresh.init({
   image: async (url, max) => asDataUrl(await download(url, max, false)),
 });
 
+// Set straight on the tab: an icon declared by the page would also be handed to the
+// favicon database, which refuses it for this address and logs an error.
+const ICON =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='white' stroke-linecap='round'%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='8' stroke-width='2.4'/%3E%3Cpath d='M16 9v14M9 16h14' stroke-width='3'/%3E%3C/svg%3E";
+
 export class DockdragonNewTabParent extends JSWindowActorParent {
   async receiveMessage({ name, data }) {
     // Only the new tab page itself, at the top level, may ask for anything.
     const page = this.manager.documentURI?.spec || "";
     if (!page.startsWith(PAGE_PREFIX) || this.browsingContext.parent) {
+      return null;
+    }
+    if (name === "Icon") {
+      const browser = this.browsingContext.embedderElement;
+      const gBrowser = browser?.ownerDocument.defaultView?.gBrowser;
+      const tab = gBrowser?.getTabForBrowser(browser);
+      if (tab) {
+        const light = browser.ownerDocument.defaultView.matchMedia("(prefers-color-scheme: light)").matches;
+        gBrowser.setIcon(tab, light ? ICON.replace("stroke='white'", "stroke='black'") : ICON);
+      }
       return null;
     }
     try {

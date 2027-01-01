@@ -1968,3 +1968,15 @@ addEventListener('resize',wlFit);
 new MutationObserver(wlFit).observe(document.querySelector('#wl'),{attributes:true,attributeFilter:['class']});
 document.fonts.ready.then(wlFit);
 wlFit();
+
+// ---- stay awake while something is being typed ----
+// Power Sleep never unloads a page that has a beforeunload listener, so one is
+// set only while the compose window, event editor or add-account card is open.
+{
+  const hold=e=>{e.preventDefault();e.returnValue=''};
+  const open=[['#cp','show'],['#ev','show'],['#im','show']];
+  const sync=()=>open.some(([s,c])=>$(s).classList.contains(c))?addEventListener('beforeunload',hold):removeEventListener('beforeunload',hold);
+  const mo=new MutationObserver(sync);
+  for(const [s] of open)mo.observe($(s),{attributes:true,attributeFilter:['class']});
+  sync();
+}

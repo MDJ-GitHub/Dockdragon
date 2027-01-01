@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>New Page</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='white' stroke-linecap='round'%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='8' stroke-width='2.4'/%3E%3Cpath d='M16 9v14M9 16h14' stroke-width='3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="newpage.css">
 </head>
 <body>
@@ -43,9 +42,6 @@
         <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
       </button>
     </header>
-      <div class="meta">
-        <div id="todayStrip" class="today-strip" aria-label="Today"></div>
-      </div>
     </div>
 
     <div class="stage">
@@ -133,6 +129,7 @@
     </label>
             </div>
             <div class="set-card"><h3>📰 News cards</h3>
+              <label class="check"><input type="checkbox" id="sShuffle"> Randomize news order every time you open a tab</label>
               <label>Rows of news cards
       <select id="sRows">
         <option value="2">2</option>
@@ -164,10 +161,13 @@
                 <input id="sBackCount" type="number" min="10" max="600" step="10">
               </label>
               <label>Stories to hold at once (the oldest are removed)
-                <input id="sBackKeep" type="number" min="20" max="1000" step="10">
+                <input id="sBackKeep" type="number" min="20" max="1000" step="1">
+              </label>
+              <label>Stories added by "Load more"
+                <input id="sMore" type="number" min="1" max="200" step="1">
               </label>
               <label>Largest picture to save (KB)
-                <input id="sBackPic" type="number" min="100" max="5120" step="100">
+                <input id="sBackPic" type="number" min="100" max="5120" step="1">
               </label>
               <label class="check"><input type="checkbox" id="sFindImg"> Find pictures for stories that have none</label>
             </div>
@@ -193,6 +193,7 @@
           </div>
         </section>
         <section id="grid" class="grid" aria-label="News"></section>
+        <button type="button" id="moreBtn" class="btn more" hidden>Load more</button>
       </div>
     </div>
   </main>
