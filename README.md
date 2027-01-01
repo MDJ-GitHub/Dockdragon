@@ -30,7 +30,6 @@ It blends **productivity, privacy, and performance** into one seamless browser.
 </tr>
 </table>
 
-<br>
 
 ---
 
