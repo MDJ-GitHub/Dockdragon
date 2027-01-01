@@ -7,6 +7,7 @@ HAVE FUN and Please if you encounter any issue post them in Dockdragon's Github 
 **Version:** 1.0.0
 **Title:** Initial Release
 **Firefox Base:** 153.9.0 ESR
+**Date:** 2027-01-01 11:00:00 PM
 
 ### NEW FEATURES
 -- This is the initial release of Dockdragon, built on Firefox ESR 153.9.0 with the following additions:

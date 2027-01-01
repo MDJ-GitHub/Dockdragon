@@ -22,10 +22,11 @@ It blends **productivity, privacy, and performance** into one seamless browser.
 
 <table align="center">
 <tr>
-<td align="center" width="25%"><b>Current version:</b></td>
-<td align="center" width="25%">1.0.0</td>
-<td align="center" width="25%">Initial Release</td>
-<td align="center" width="25%">Firefox 153.9.0 ESR</td>
+<td align="center"><b>Current version:</b></td>
+<td align="center">1.0.0</td>
+<td align="center">Initial Release</td>
+<td align="center">Firefox 153.9.0 ESR</td>
+<td align="center">2027-01-01 11:00:00 PM</td>
 </tr>
 </table>
 
