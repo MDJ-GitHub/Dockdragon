@@ -208,6 +208,14 @@ Dockdragon is an independent project, not affiliated with or endorsed by Mozilla
 
 ---
 
+
+## 🙏 Acknowledgment
+
+I want to thank all my family and friends for their support. Mozilla Firefox for their amazing browser, The base of the whole project, Tor and Brave authors for their fantastic VPN and Ad Blocker tools respectively and of-course Anthropic's Claude and Google's Gemini for making this project much easier to realize. And finally you for giving this browser a shot, Truly thank you all.
+HAVE FUN and Please if you encounter any issue post them in Dockdragon's Github Issues page.
+
+---
+
 ## 🚀 Final Note
 
 We are excited for you to start using Dockdragon! More features are on the way. Have fun re-exploring the web!

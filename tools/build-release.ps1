@@ -125,6 +125,8 @@ $iss = "$ObjDir\release\dockdragon.iss"
 AppId={{7C1E4B8A-3D2F-4C9B-9E51-DD0C6A2F8B47}
 AppName=Dockdragon
 AppVersion=$Version
+; the name in the Windows programs list; the version is shown separately
+UninstallDisplayName=Dockdragon
 ; asks "only me" or "everyone" (everyone needs administrator rights)
 DefaultDirName={autopf}\Dockdragon
 PrivilegesRequired=lowest

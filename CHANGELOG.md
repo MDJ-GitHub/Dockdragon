@@ -1,3 +1,7 @@
+I'm incredibly happy to finally release one of my finest projects. Dockdragon. The browser of my dreams.
+I want to take this moment to thank all my family and friends for their support. Mozilla Firefox for their amazing browser, The base of the whole project, Tor and Brave authors for their fantastic VPN and Ad Blocker tools respectively and of-course Anthropic's Claude and Google's Gemini for making this project much easier to realize. And finally you for giving this browser a shot, Truly thank you all.
+HAVE FUN and Please if you encounter any issue post them in Dockdragon's Github Issues page.
+
 # What's New in this Dockdragon release?
 
 **Version:** 1.0.0
@@ -8,11 +12,11 @@
 -- This is the initial release of Dockdragon, built on Firefox ESR 153.9.0 with the following additions:
 - **Dock:** A sidebar for pinning websites as Dock Apps, each with its own isolated session, and optionally the ability to put them in Dock Groups
 - **Tray:** A system tray icon displaying the combined unread counter across all Dock Apps, with close-to-tray support.
-- **Power Sleep:** Highly customizable tab discarding to reduce memory usage.
+- **Power Sleep:** A Highly customizable tab discarding to reduce memory usage.
 - **Ad Blocker:** A built-in, customizable Rust-based ad blocker.
-- **VPN / Routing:** Built-in, customizable Tor-based routing.
+- **VPN:** A Built-in, customizable Tor-based routing.
 - **Dockdragon Hub:** A built-in mail, calendar, and RSS client with offline support.
-- **New Page:** A customizable new tab page featuring news, YouTube channels, custom rss feeds, pinned stories, and more.
+- **New Page:** A customizable new tab page featuring news, YouTube channels, custom RSS feeds, pin stories, and more.
 
 ### MAJOR FIXES
 - None, this is the first release.
@@ -26,10 +30,10 @@
 ### MINOR CHANGES
 - None, this is the first release.
 
-### Firefox Changelog
+### FIREFOX CHANGELOG
 This is the first release, based on Firefox 153.9.0 ESR:  
 https://www.firefox.com/firefox/153.9.0/releasenotes/
 
-### Known Issues
-- None, this is the first release.
+### KNOWN ISSUES
+- None so far as this is the first release.
 (If you encounter any bugs, please report them on [GitHub Issues](#)).
