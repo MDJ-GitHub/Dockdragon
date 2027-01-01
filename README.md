@@ -2,13 +2,14 @@
 <tr>
 <td align="center" width="40%">
 
-<img src="media/images/icon.png" alt="Dockdragon Icon" width="200"/>
+<img src="media/images/logo.png" alt="Dockdragon Icon" width="200"/>
 
 </td>
 <td align="left" width="60%">
 
 <h1 align="center">🐉 Dockdragon 🐉</h1>
-<p align="center"><b>Dock Everything, Lose Nothing.</b></p>
+<p align="center"><b>Dock Everything, Lose Nothing.</b></p>	
+<p align="center"><b>Current version: v1.0.0</b></p>	
 
 ## ✨ Overview
 
@@ -39,25 +40,25 @@ It blends **productivity, privacy, and performance** into one seamless browser.
 
 ## 🌟 Features
 
-⚓ **Dock Everything,<br>Lose Nothing**  
+⚓ **Dock Everything, Lose Nothing**  
 Press **+** to dock your essential sites into session-isolated dock apps, one click away. Gather them into **Dock Groups**, and mute, disable or hide any app or group.
 
-🔔 **Out of Sight,<br>Never Out of Touch.**  
+🔔 **Out of Sight, Never Out of Touch.**  
 Close the window and stay distraction-free. Dockdragon keeps running in your system tray, shows your total unread count, and can remind you on a schedule or after your PC wakes up. **Do Not Disturb** keeps things quiet when you need it.
 
-😴 **Reclaim your resources,<br>Wake Instantly.**  
+😴 **Reclaim your resources, Wake Instantly.**  
 Power Sleep unloads inactive tabs to free RAM and CPU. They stay in your tab bar and reload when you return.
 
-🛡️ **Strip out the Noise,<br>Everywhere you Browse.**  
+🛡️ **Strip out the Noise, Everywhere you Browse.**  
 An ad blocker built on Brave's Rust engine works in normal tabs and dock apps, with per-site control.
 
-🧅 **Anonymous Navigation,<br>Everywhere you Go.**  
+🧅 **Anonymous Navigation, Everywhere you Go.**  
 Integrated Tor routing for all tabs, for a list of specific sites (the default) or for dock apps. Choose an exit country or add your own SOCKS5 server.
 
-📬 **Clear your Queue,<br>Maintain your Focus.**  
+📬 **Clear your Queue, Maintain your Focus.**  
 **Dockdragon Hub** brings mail, calendar and news into one built-in home with offline support. Add your Gmail and Outlook accounts with OAuth2, or any provider over IMAP, POP3 and SMTP. Sync Google and Outlook calendars or keep local ones with reminders, and follow your favorite RSS feeds.
 
-🗞️ **A New Tab Worth Opening**  
+🗞️ **Pick your cards, own your start.**  
 It takes just one page not only to search, but to check the latest… everything: news across various categories, your favorite YouTube channels, custom RSS feeds, and even a calendar with a to-do list for good measure.
 
 🎛️ **Your Dock, Your Way**  
@@ -86,7 +87,7 @@ Choose where the dock sits, its icon size and how it hides until it feels exactl
 <tr>
 <td align="center" width="50%" valign="top">
 
-<p align="center"><b>⚓ Dock Everything,<br>Lose Nothing</b></p>
+<p align="center"><b>⚓ Dock Everything, Lose Nothing</b></p>
 <img src="media/images/slide2.png" alt="Dock Everything" width="100%" />
 
 <ul align="left">
@@ -98,7 +99,7 @@ Choose where the dock sits, its icon size and how it hides until it feels exactl
 </td>
 <td align="center" width="50%" valign="top">
 
-<p align="center"><b>🔔 Out of Sight,<br>Never Out of Touch.</b></p>
+<p align="center"><b>🔔 Out of Sight, Never Out of Touch.</b></p>
 <img src="media/images/slide3.png" alt="System Tray" width="100%" />
 
 <ul align="left">
@@ -112,7 +113,7 @@ Choose where the dock sits, its icon size and how it hides until it feels exactl
 <tr>
 <td align="center" width="50%" valign="top">
 
-<p align="center"><b>🛡️ Strip out the Noise,<br>Everywhere you Browse.</b></p>
+<p align="center"><b>🛡️ Strip out the Noise, Everywhere you Browse.</b></p>
 <img src="media/images/slide5.png" alt="Ad Blocker" width="100%" />
 
 <ul align="left">
@@ -124,7 +125,7 @@ Choose where the dock sits, its icon size and how it hides until it feels exactl
 </td>
 <td align="center" width="50%" valign="top">
 
-<p align="center"><b>😴 Reclaim your resources,<br>Wake Instantly.</b></p>
+<p align="center"><b>😴 Reclaim your resources, Wake Instantly.</b></p>
 <img src="media/images/slide4.png" alt="Power Sleep" width="100%" />
 
 <ul align="left">
@@ -138,7 +139,7 @@ Choose where the dock sits, its icon size and how it hides until it feels exactl
 <tr>
 <td align="center" width="50%" valign="top">
 
-<p align="center"><b>🧅 Anonymous Navigation,<br>Everywhere you Go.</b></p>
+<p align="center"><b>🧅 Anonymous Navigation, Everywhere you Go.</b></p>
 <img src="media/images/slide6.png" alt="Anonymous Navigation" width="100%" />
 
 <ul align="left">
@@ -150,7 +151,7 @@ Choose where the dock sits, its icon size and how it hides until it feels exactl
 </td>
 <td align="center" width="50%" valign="top">
 
-<p align="center"><b>📬 Clear your Queue,<br>Maintain your Focus.</b></p>
+<p align="center"><b>📬 Clear your Queue, Maintain your Focus.</b></p>
 <img src="media/images/slide7.png" alt="Dockdragon Hub" width="100%" />
 
 <ul align="left">
@@ -166,6 +167,9 @@ Choose where the dock sits, its icon size and how it hides until it feels exactl
 ---
 
 ## 📥 Installation
+
+Current version is **v1.0.0 - Initial Release**
+Check the [Changelog](CHANGELOG.md) for more details about the current release.
 
 **Step 1:** Download the installer from [Releases](https://github.com/MDJ-GitHub/Dockdragon/releases)
 
@@ -186,6 +190,8 @@ Choose where the dock sits, its icon size and how it hides until it feels exactl
 Dockdragon's own code is open source under the [Mozilla Public License 2.0](LICENSE.md). Anyone may use, change and share it under that license. Third-party components keep their own licenses, and the Dockdragon name and logo are not covered.
 
 - [License](LICENSE.md)
+- [Changelog](CHANGELOG.md)
+- [Full Changelog](FULL_CHANGELOG.md)
 - [Terms of Service](TERMS_OF_SERVICE.md)
 - [Privacy Policy](PRIVACY_POLICY.md)
 
@@ -207,7 +213,7 @@ Dockdragon is an independent project, not affiliated with or endorsed by Mozilla
 We are excited for you to start using Dockdragon! More features are on the way. Have fun re-exploring the web!
 
 <p align="center">
-  <img src="images/logo.png" alt="Dockdragon Logo" width="120" />
+  <img src="media/images/logo.png" alt="Dockdragon Logo" width="120" />
 </p>
 
 <p align="center"><b>Dock Everything, Lose Nothing.</b></p>

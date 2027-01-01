@@ -1,6 +1,7 @@
 # What's New in this Dockdragon release?
 
-**Version:** 1.0.0  
+**Version:** 1.0.0
+**Title:** Initial Release
 **Firefox Base:** 153.9.0 ESR
 
 ### NEW FEATURES
