@@ -9,7 +9,6 @@
 
 <h1 align="center">🐉 Dockdragon 🐉</h1>
 <p align="center"><b>Dock Everything, Lose Nothing.</b></p>	
-<p align="center"><b>Current version: v1.0.0</b></p>	
 
 ## ✨ Overview
 
@@ -18,6 +17,15 @@
 It blends **productivity, privacy, and performance** into one seamless browser.
 
 </td>
+</tr>
+</table>
+
+<table align="center">
+<tr>
+<td align="center" width="25%"><b>Current version:</b></td>
+<td align="center" width="25%">1.0.0</td>
+<td align="center" width="25%">Initial Release</td>
+<td align="center" width="25%">Firefox 153.9.0 ESR</td>
 </tr>
 </table>
 
@@ -168,7 +176,7 @@ Choose where the dock sits, its icon size and how it hides until it feels exactl
 
 ## 📥 Installation
 
-Current version is **v1.0.0 - Initial Release**
+Current version is **v1.0.0 - Initial Release**. <br>
 Check the [Changelog](CHANGELOG.md) for more details about the current release.
 
 **Step 1:** Download the installer from [Releases](https://github.com/MDJ-GitHub/Dockdragon/releases)
